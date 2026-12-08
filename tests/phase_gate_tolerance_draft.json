@@ -1,0 +1,108 @@
+{
+  "schema": "phase-gate-tolerance/v1",
+  "route": "production/unified-slice4 (gqa_decode_slice4_kvarn_kernel + shared small_t_reduce)",
+  "note": "M1 step 7 DRAFT. Companion to tools/bench/phase_tolerance.json (packed-clone route, secondary oracle). Byte/token phases gate on per-phase sha ratchet (tol=0). FP phases gate on max_rel vs the slice4 CPU refs (kvarn_slice4_cpu_ref.h); ULP informational for near-zero values. Per-phase byte-vs-FP64 rationale: tests/phase_gate_slice4_order_notes.md. observed_clean for D4-D7 = TBD at calibration (needs G's production dump hooks + project-scheduled GPU slot); expected bands from CPU self-checks listed. Final tolerances 8.4: max(10x observed, 1e-5).",
+  "phases": {
+    "D3": {
+      "kind": "tokens",
+      "ratchet_tolerance": "hash equality (per-phase sha vs baseline)",
+      "oracle": "kvarn_draft_head_cpu_ref.cpp \u2014 independent CPU Q4 W8G32 dequant GEMV + top-3 on pinned h_f (artifact read CPU-side)",
+      "max_delta": {
+        "max_rel": 0.0001
+      },
+      "observed_clean": {
+        "draft_tokens": [
+          20026,
+          35138,
+          40950
+        ],
+        "sha_match_vs_packed_baseline": true,
+        "rank_margin_3_4": 0.0835
+      },
+      "byte_identity": "tokens are integers \u2014 exact match required and achieved"
+    },
+    "D4": {
+      "kind": "fp32",
+      "ratchet_tolerance": "hash equality (per-phase sha vs baseline)",
+      "oracle": "kvarn_slice4_cpu_ref.h d4_scores \u2014 FP64 accumulation over bf16-rounded fragments (q_s=bf16(H(Q)/16), k_s=bf16(fmaf(code,T[d],T[256+d])*T[512+key])), then kernel-exact fp32 x-scale + mask",
+      "max_delta": {
+        "max_rel": 0.0001
+      },
+      "observed_clean": {
+        "max_rel_floor_metric": 4.25e-05
+      },
+      "byte_identity": "IMPOSSIBLE \u2014 mma.sync.m16n8k16 fp32 reduction order HW-unspecified (risk a); prologue inputs byte-exact, MMA sum FP64+tol",
+      "calibration": "5d9978cb in-kernel hooks, window=1024, identity block_table, pos-last (2026-09-02)"
+    },
+    "D5": {
+      "kind": "fp32",
+      "ratchet_tolerance": "hash equality (per-phase sha vs baseline)",
+      "oracle": "kvarn_slice4_cpu_ref.h d5_softmax \u2014 FP64 softmax over D4 view (normalized probs, gemini-pinned view)",
+      "max_delta": {
+        "max_rel": 1e-05
+      },
+      "observed_clean": {
+        "max_rel": 2.635e-07
+      },
+      "byte_identity": "IMPOSSIBLE \u2014 exp2_approx = ex2.approx.f32 (src/ops/common/math.cuh:19) is a HW approximation; bf16 p_sw rounding + warp_sum<4> lane order ARE byte-emulated",
+      "calibration": "5d9978cb in-kernel hooks, window=1024, identity block_table, pos-last (2026-09-02)"
+    },
+    "D6": {
+      "kind": "fp32",
+      "ratchet_tolerance": "hash equality (per-phase sha vs baseline)",
+      "oracle": "kvarn_slice4_cpu_ref.h d6_pv \u2014 FP64 PV over bf16-rounded unnormalized probs x bf16 v_s, then byte-exact fp32 hadamard256 (acc_fwht stage)",
+      "max_delta": {
+        "vecRMS": 0.00012,
+        "ulp_material": 8,
+        "relL2": 0.001,
+        "abs_floor_frac": 0.01
+      },
+      "observed_clean": {
+        "vecRMS": 1.156e-05,
+        "worst_ulp_material": 1,
+        "bit_exact_frac": "6116/6144 (99.5%)"
+      },
+      "byte_identity": "SPLIT \u2014 MMA accumulation FP64+tol; acc_fwht butterflies byte-exact fp32 (self-check [2]: 8.1e-8 vs FP64 Sylvester)",
+      "calibration": "5d9978cb in-kernel hooks, window=1024, identity block_table, pos-last (2026-09-02)"
+    },
+    "D7": {
+      "kind": "bf16",
+      "ratchet_tolerance": "hash equality (per-phase sha vs baseline)",
+      "oracle": "kvarn_slice4_cpu_ref.h d7_reduce_single_split \u2014 validated vs REAL kernel D7 (, window=1024, pos-last, perm73)",
+      "max_delta": {
+        "vecRMS": 0.0015,
+        "ulp_material": 8,
+        "relL2": 0.001
+      },
+      "observed_clean": {
+        "vecRMS": 0.0001509,
+        "worst_ulp_material": 3,
+        "bit_exact_frac": "5422/6144 (88%)"
+      },
+      "byte_identity": "NOT ACHIEVABLE vs CPU ref \u2014 RISK-A FINDING (measured 2026-09-02): ex2.approx noise (~2^-21) flips bf16(p) rounding (~2^-13 of probs), amplified 10-100x on cancellation channels. Raw-ULP gating broken (sign-cross near zero = phantom 32k ULP). Gate = vector RMS + sign-aware ULP with |ref|>=1e-3 floor."
+    }
+  },
+  "known_limitations": {
+    "split_K_merge": "pinned run uses split_count=1 \u2192 gate certifies the NON-SPLIT path only; d7_reduce_splits is modeled from source but UNVERIFIED until production-geometry (TP2 12/2/2, split-K) dumps exist. Coverage then = calibration run, not a rewrite.",
+    "fma_assumption": "dequant mul+add contraction assumed (nvcc default -fmad=true, no CMake override); refs carry kUseFma switch \u2014 GPU dump calibration is the tiebreaker.",
+    "warp_sum_lane_order": "D5 l accumulates lane 0's butterfly order ((b0+b2)+(b1+b3)); per-lane 1-ulp variants possible, only lid==0 reaches partial_l \u2014 verify at calibration.",
+    "harness_input_degeneracy": "make_pinned scales are ALL POSITIVE (abs()+0.01, no signed zero-points) + identity block_table + pos=window-1 for all tokens: D7 shown INSENSITIVE to wrong K/V weights (false-positive demonstrated 2026-09-02: perm73-ref matched identity-kernel D7). Gate hardening needed before M2: signed zp, permuted block_table, causal pos, tail>0. Per-phase chain-mode verdicts are still valid (D4/D5/D6 measured tight); the insensitivity is a bug-class coverage gap, not a correctness gap.",
+    "production_mutation_battery": "CLOSED (2026-09-02, e93a6dc0 + 2eb27d17): battery 7/7 green on production route \u2014 mutate_d1/t/q/d4 -> exit 4, d5 -> 5, d6 -> 6, d7 -> 7, clean exit 0. Note: mutations are host-side file edits (gate-pipeline test); M0-style device-side kernel mutation remains open."
+  },
+  "harness_conventions": {
+    "input_domain": "slice4_dump synthetic (seed 0x5eed, sha_hi 94f09c46a786f4bc) \u2014 NOT M0 PinnedInput",
+    "pos": "all tokens pos=window-1 (no intra-round causality)",
+    "block_table": "CLEAN BASELINE (observed_clean numbers above): identity bt[i]=i + pos=window-1 for all tokens (harness defaults). SEPARATE CERTIFICATION RUNS: --block-table-perm73 ((i*7+3)%pages, page-indirection certified all-PASS) and --pos-mode-mtp (causal ramp window-tokens+t, certified all-PASS). Comparator flags: --block-table {identity|perm73} (default identity), --pos-mode {mtp|last}.",
+    "D1_layout": "per-page interleaved [K 8192B][V 4096B] (--d1-interleaved)",
+    "comparator_flags": "--pos-mode last --block-table perm73 --d1-interleaved --expect-sha-hi 94f09c46a786f4bc"
+  },
+  "provenance_status": {
+    "D4": "kernel-executed (dump_scores hook) \u2014 GATED PASS",
+    "D5": "kernel-executed (dump_probs online p) \u2014 GATED PASS",
+    "D6": "kernel-executed (dacc post-acc_fwht) \u2014 GATED PASS",
+    "D7": "kernel-executed (reduce dout) \u2014 GATED PASS",
+    "Q": "kernel-executed (dump_q post-rotation un-swizzled)",
+    "D1/T/tail": "harness-generated inputs (not gated outputs)"
+  },
+  "schema_note": "max_delta keys drive the comparator gate when --tolerances is passed (F2, dcc146e3 approval). Fill via phase_gate_fill_observed.py; review like code (8.4)."
+}

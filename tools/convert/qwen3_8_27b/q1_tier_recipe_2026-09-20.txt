@@ -1,0 +1,7 @@
+# Q1 TIER PARTIAL — 2026-09-20 (docs/q1_binary_tier_design.md "serve boot" step)
+# Carrier: mlp/gate_up (the parameter bulk; fused [34816,5120] per text layer, 64x).
+# Everything unlisted stays at the tier class via recipe-first/tier-default law.
+# GDN draft-conditioning tensors UNTOUCHED (design doc servability gate 1).
+# mtp/ fence applies automatically (recipe rules never reach mtp/).
+ffn_gate.weight=q1
+ffn_up.weight=q1

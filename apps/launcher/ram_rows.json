@@ -1,0 +1,9 @@
+{
+ "_what": "The declared RAM allowance of Qwen Flash programs: a row for a program and model that has one, the fallback for the rest. The launcher reads this file: ram_gib goes to the engine as --ram-gib and becomes the scope's MemoryMax; pin_gib goes as STARLIGHT_FN_PIN_GIB (an explicit tier decides the engine's tier, so a row that names only an allowance states 0). No row, no statement: the fallback applies. The word detect in a fallback means this PC's own number: its memory minus 16 GiB, rounded down to half a GiB.",
+ "board_ram_gib": {},
+ "rows": [],
+ "fallback": {
+  "hip72": "detect",
+  "nv_cuda120a": "detect"
+ }
+}

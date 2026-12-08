@@ -1,0 +1,16 @@
+# User mixed-quant recipe (Block B, docs/wo_q3_codebook_and_bake_2026-09-19.md).
+# Verbatim name=type pairs from the user's 2026-09-19 order, one per line.
+# llama.cpp tensor names; GDN tensors are NOT listed here and keep the tier
+# GDN class (Q2G64_F16S) per the same order.
+ffn_gate.weight=iq4_xs
+ffn_up.weight=iq4_xs
+ffn_down.weight=iq4_xs
+attn_q.weight=q4_K
+attn_k.weight=q4_K
+attn_v.weight=q4_K
+attn_output.weight=q4_K
+attn_qkv.weight=iq3_s
+attn_gate.weight=iq3_s
+token_embd.weight=iq2_s
+output.weight=q5_K
+eh_proj.weight=iq4_xs

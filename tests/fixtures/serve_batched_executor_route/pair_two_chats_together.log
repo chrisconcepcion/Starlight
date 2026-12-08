@@ -1,0 +1,30 @@
+[2026-11-08 20:44:57.606] [info] starlight-serve: [req 1] openai_chat_completions non-stream msgs=1 max_tokens=128 (client) tools=0 tool_choice=auto tool_history=no thinking=on preserve_thinking=on preserve_change=no sampler=[greedy] → submitted
+[2026-11-08 20:44:57.606] [info] starlight-serve: [req 2] openai_chat_completions non-stream msgs=1 max_tokens=128 (client) tools=0 tool_choice=auto tool_history=no thinking=on preserve_thinking=on preserve_change=no sampler=[temp=1.00 top_p=1.00 top_k=1 seed=20260905] → submitted
+[tp2] join: chat 1 of 1 starts the run in lane 1 (that lane's memory gives back 0 of its 61 prompt tokens; the runner's own restore point is in the lines that follow), 1 lane(s) free for the chats that follow
+[pool] lane 1 took 4 pages (had 0); the pool owns 3126
+attn_input_proj: ACCEPT route=tp_split arm=pack fmt=Q4G64_F16S/Q5G64_F16S qk=3584x5120 gv=3584x5120 T=61
+mtp_attn_input: ACCEPT route=packed_tp fmt=W8G32_F16S n=7168 k=5120 T=61
+[2026-11-08 20:44:57.740] [info] starlight-serve: [req 2] prefill: 61/61 tok (100%)
+[tp2] join: a request that arrived while the run was writing took lane 0 (64 prompt tokens)
+[tp2] batched decode: dispatched 2 chat(s) into a 2-lane run (this chat joined the run while the others were written)
+[pool] lane 0 took 4 pages (had 0); the pool owns 3126
+[tp2] share: lane 0 reads 64 tokens in pieces of 512 (the chats that write run between the pieces, equal card time)
+[2026-11-08 20:44:57.776] [info] starlight-serve: [req 1] prefill: 0/64 tok (0%)
+attn_input_proj: ACCEPT route=tp_split arm=pack fmt=Q4G64_F16S/Q5G64_F16S qk=3584x5120 gv=3584x5120 T=64
+mtp_attn_input: ACCEPT route=packed_tp fmt=W8G32_F16S n=7168 k=5120 T=64
+[tp2] share: lane 0 read in 1 pieces over 288 ms (the chats that write ran between them)
+[JOIN] lane=0 joined: prompt=64 tokens read in 126 ms, reused=0 tokens, 2 lanes now decode
+gdn_input_proj: ACCEPT route=tp_verify_split arm=strided fmt=Q4G64_F16S qk=2048x5120 v=3072 z=3072 t=8
+q4: ACCEPT route=q4_rowsplit_gemm_simt format=Q4G64_F16S door=linear/q4+tp_gemv/Q4 n=2048 k=5120 T=8 arm=simt_c8 mma_swap=on rows32=off why=non_contiguous
+q5: ACCEPT route=q5_rowsplit_gemm_simt format=Q5G64_F16S door=linear/q5+tp_gemv/Q5 n=3072 k=5120 T=8 arm=simt mma_swap=on why=non_contiguous
+q5: ACCEPT route=q5_small_t_mma format=Q5G64_F16S door=linear/q5+tp_gemv/Q5 n=3072 k=5120 T=8 arm=small_t_mma rows=16 stages=2 mma_swap=on
+q5: ACCEPT route=q5_small_t_mma format=Q5G64_F16S door=linear/q5+tp_gemv/Q5 n=5120 k=3072 T=8 arm=small_t_mma rows=16 stages=2 mma_swap=on
+q4: ACCEPT route=q4_small_t_mma format=Q4G64_F16S door=linear/q4+tp_gemv/Q4 n=17408 k=5120 T=8 arm=serve_mma rows=32 stages=2 mma_swap=on
+q5: ACCEPT route=q5_small_t_mma format=Q5G64_F16S door=linear/q5+tp_gemv/Q5 n=5120 k=8704 T=8 arm=small_t_mma rows=16 stages=2 mma_swap=on
+attn_input_proj: ACCEPT route=tp_split arm=pack fmt=Q4G64_F16S/Q5G64_F16S qk=3584x5120 gv=3584x5120 T=8
+q4: ACCEPT route=q4_small_t_mma format=Q4G64_F16S door=linear/q4+tp_gemv/Q4 n=3584 k=5120 T=8 arm=serve_mma rows=16 stages=1 mma_swap=on
+q5: ACCEPT route=q5_small_t_mma format=Q5G64_F16S door=linear/q5+tp_gemv/Q5 n=3584 k=5120 T=8 arm=small_t_mma rows=16 stages=1 mma_swap=on
+mtp_attn_input: ACCEPT route=packed_tp fmt=W8G32_F16S n=7168 k=5120 T=8
+[2026-11-08 20:44:58.863] [info] starlight-serve: [req 2] done finish=stop_token prompt=61 gen=74 cache=0 reuse=full_reset ttft=134ms prefill=495.2tok/s decode=65.5tok/s wall=1.26s speculative=mtp 2.81tok/round (60.5%)
+[MB-PC-STATS] hits=0 demoted=0 restored_tokens=0
+[2026-11-08 20:44:59.546] [info] starlight-serve: [req 1] done finish=stop_token prompt=64 gen=105 cache=0 reuse=full_reset ttft=466ms prefill=507.8tok/s decode=70.9tok/s wall=1.94s speculative=mtp 2.55tok/round (51.6%)

@@ -1,0 +1,1992 @@
+{
+  "note": "The model files this launcher accepts, and what each one supports. A file is recognised by its md5 (or, while the hash is not computed yet or not known, by its exact file name and size). Everything else is not offered and is refused at start. To add or change an entry without a new build, put a file with the same layout called supported.json next to the launcher's config file: an entry with the same id replaces the built-in one, a new id is added.",
+  "models": [
+    {
+      "id": "27b-b-nvfp4",
+      "group": "NVFP4",
+      "family": "27b",
+      "title": "NVFP4 (2 cards)",
+      "files": [
+        "NVFP4_d8f0d6fa.starlight",
+        "qwen3_8_27b_nvfp4_mtp.starlight"
+      ],
+      "size": 18111733508,
+      "md5": [
+        "d8f0d6faf549d30e7aaa1f4a988e5ca1"
+      ],
+      "min_cards": 2,
+      "kv": [
+        "q4_0",
+        "kvarn_k3v3",
+        "kvarn_k4v2",
+        "kvarn_k4v4",
+        "kvarn_k5v4",
+        "nvfp4",
+        "int8",
+        "bf16"
+      ],
+      "spec": [
+        "mtp",
+        "dflash2",
+        "off"
+      ],
+      "note": "Larger than one 16 GB card holds, so it needs both cards. The NVFP4 file with the MTP head (NVFP4-MTP, d8f0d6fa). Cache types: q4_0 is the default. A cache type is listed only where a window was measured with this file for the speed, drafter and chats at once that are set (the \"Largest window\" button enters that window); the two-card engine serves eight, the page lists the ones measured with this file so far. Started and answered on both RTX 5060 Ti with the launcher's own flags on 2026-10-26: MTP with pictures, DFlash2 and Plain, one to four chats at once, up to eight cache types (each start the page offers has its own measured window: results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26). DFlash2 needs the drafter that has the model's whole word list (v4_zlab_rope10m_q4g64): the pruned drafters of the one-card files are refused on this file.",
+      "vendor": "nvidia",
+      "kv_env": {
+        "nvfp4": [
+          "STARLIGHT_ALLOW_NVFP4_TP2=1"
+        ],
+        "kvarn_k4v4": [
+          "STARLIGHT_KVARN_K4V4_FP8=1"
+        ]
+      },
+      "env": [
+        "STARLIGHT_ALLOW_NVFP4_TP2=1"
+      ],
+      "largest": [
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "cards": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; KVarN cache; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 202240,
+          "note": "pictures on; two chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 221824,
+          "note": "pictures on; KVarN cache; two chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "mtp",
+          "tokens": 122048,
+          "note": "pictures on; three chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 4,
+          "spec": "mtp",
+          "tokens": 80064,
+          "note": "pictures on; four chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 139264,
+          "note": "text only; the drafter with the model's whole word list (the pruned drafters are refused on this file); two chats at once, the window of each (draft width 7); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 198144,
+          "note": "text only; the drafter with the model's whole word list (the pruned drafters are refused on this file); KVarN cache; two chats at once, the window of each (draft width 5); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 81920,
+          "note": "text only; the drafter with the model's whole word list (the pruned drafters are refused on this file); three chats at once, the window of each (draft width 4); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "off",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g2, cell b_tp2_off); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "off",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; 2 chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6b, cell b_tp2_off_l2); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "off",
+          "tokens": 194560,
+          "note": "pictures on, a real picture read; the largest start that booted and answered; 3 chats at once, the window of each, refused at 198,656; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6b, cell b_tp2_off_l3); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 4,
+          "spec": "off",
+          "tokens": 139264,
+          "note": "pictures on, a real picture read; the largest start that booted and answered; 4 chats at once, the window of each, refused at 143,360; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6b, cell b_tp2_off_l4); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "bf16",
+          "spec": "mtp",
+          "tokens": 126976,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 129,024; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell b_tp2_mtp_bf16); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "int8",
+          "spec": "mtp",
+          "tokens": 239616,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 241,664; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell b_tp2_mtp_int8); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k4v2",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell b_tp2_mtp_kvarn_k4v2); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k4v4",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell b_tp2_mtp_kvarn_k4v4); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k5v4",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell b_tp2_mtp_kvarn_k5v4); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "nvfp4",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell b_tp2_mtp_nvfp4); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 118784,
+          "note": "text only; the largest start that booted and answered; 3 chats at once, the window of each (draft width 4), refused at 122,880; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g9b, cell b_tp2_d2_kvarn_l3); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        }
+      ],
+      "drafters": [
+        {
+          "file": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "vendors": [
+            "nvidia"
+          ],
+          "recommended": true
+        }
+      ]
+    },
+    {
+      "id": "27b-a-original",
+      "group": "Ninfer-original",
+      "family": "27b",
+      "title": "Ninfer-original (groupwise-int, 2 cards)",
+      "files": [
+        "Ninfer-original_b7e293b0.starlight",
+        "qwen3_8_27b.starlight"
+      ],
+      "size": 18210531328,
+      "md5": [
+        "b7e293b072113b351c8e79eb9726a5d6"
+      ],
+      "min_cards": 2,
+      "kv": [
+        "q4_0",
+        "kvarn_k3v3",
+        "kvarn_k4v2",
+        "kvarn_k4v4",
+        "kvarn_k5v4",
+        "nvfp4",
+        "int8",
+        "bf16"
+      ],
+      "spec": [
+        "mtp",
+        "dflash2",
+        "off"
+      ],
+      "note": "Larger than one 16 GB card holds, so it needs both cards. The first file of the line, groupwise-int weights (NATIVE-MIX, b7e293b0), the MTP head included. Cache types: q4_0 is the default. A cache type is listed only where a window was measured with this file for the speed, drafter and chats at once that are set (the \"Largest window\" button enters that window); the two-card engine serves eight, the page lists the ones measured with this file so far. Started and answered on both RTX 5060 Ti with the launcher's own flags on 2026-10-26: MTP with pictures, DFlash2 and Plain, one to four chats at once, up to eight cache types (each start the page offers has its own measured window: results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26). DFlash2 needs the drafter that has the model's whole word list (v4_zlab_rope10m_q4g64): the pruned drafters of the one-card files are refused on this file.",
+      "vendor": "nvidia",
+      "kv_env": {
+        "nvfp4": [
+          "STARLIGHT_ALLOW_NVFP4_TP2=1"
+        ],
+        "kvarn_k4v4": [
+          "STARLIGHT_KVARN_K4V4_FP8=1"
+        ]
+      },
+      "largest": [
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "cards": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; KVarN cache; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 223808,
+          "note": "pictures on; two chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; KVarN cache; two chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "mtp",
+          "tokens": 136832,
+          "note": "pictures on; three chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 4,
+          "spec": "mtp",
+          "tokens": 89984,
+          "note": "pictures on; four chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 139264,
+          "note": "text only; the drafter with the model's whole word list (the pruned drafters are refused on this file); two chats at once, the window of each (draft width 7); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 169792,
+          "note": "text only; the drafter with the model's whole word list (the pruned drafters are refused on this file); KVarN cache; two chats at once, the window of each (draft width 5); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 81920,
+          "note": "text only; the drafter with the model's whole word list (the pruned drafters are refused on this file); three chats at once, the window of each (draft width 4); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "off",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g2, cell a_tp2_off); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "off",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; 2 chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6b, cell a_tp2_off_l2); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "off",
+          "tokens": 188416,
+          "note": "pictures on, a real picture read; the largest start that booted and answered; 3 chats at once, the window of each, refused at 192,512; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6b, cell a_tp2_off_l3); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 4,
+          "spec": "off",
+          "tokens": 135168,
+          "note": "pictures on, a real picture read; the largest start that booted and answered; 4 chats at once, the window of each, refused at 139,264; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6b, cell a_tp2_off_l4); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "bf16",
+          "spec": "mtp",
+          "tokens": 116736,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 118,784; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell a_tp2_mtp_bf16); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "int8",
+          "spec": "mtp",
+          "tokens": 222208,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 223,232; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell a_tp2_mtp_int8); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k4v2",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell a_tp2_mtp_kvarn_k4v2); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k4v4",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell a_tp2_mtp_kvarn_k4v4); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k5v4",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell a_tp2_mtp_kvarn_k5v4); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "nvfp4",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g3full, cell a_tp2_mtp_nvfp4); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 104448,
+          "note": "text only; the largest start that booted and answered; 3 chats at once, the window of each (draft width 4), refused at 106,496; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g9b, cell a_tp2_d2_kvarn_l3); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "dflash2",
+          "drafter": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        }
+      ],
+      "drafters": [
+        {
+          "file": "v4_zlab_rope10m_q4g64.sidecar.json",
+          "vendors": [
+            "nvidia"
+          ],
+          "recommended": true
+        }
+      ]
+    },
+    {
+      "id": "27b-iqa",
+      "group": "IQ-A",
+      "family": "27b",
+      "title": "IQ-A",
+      "files": [
+        "IQ-A_343c87a3.starlight",
+        "qwen3_8_27b_iq_a_hybhead.starlight",
+        "Qwen3.8-27B-IQ-A-Starlight.starlight"
+      ],
+      "size": 12735418624,
+      "md5": [
+        "343c87a3f77f563ea3d374a1e213c3a6"
+      ],
+      "targets": [
+        "hip72"
+      ],
+      "needs": [
+        "IQ3_S",
+        "IQ3_XXS",
+        "IQ4_XS"
+      ],
+      "min_cards": 1,
+      "kv": [
+        "q4_0"
+      ],
+      "spec": [
+        "dflash2",
+        "mtp",
+        "off"
+      ],
+      "largest": [
+        {
+          "vendor": "amd",
+          "spec": "mtp",
+          "tokens": 174400,
+          "note": "pictures on"
+        },
+        {
+          "vendor": "amd",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 170496,
+          "note": "text only"
+        },
+        {
+          "vendor": "amd",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tier": true,
+          "tokens": 262144,
+          "on_card": 143360,
+          "ram_ms_per_1k": 0.506,
+          "note": "pictures on, a real picture read; measured with a 241,966-token prompt, answered right in 413 s at 59.7 tok/s; pictures read 2026-11-03 on one RX 9070 XT (results/amd/b174_d2_pictures_2026-11-03/rows_xt_final/probe)"
+        },
+        {
+          "vendor": "amd",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 162304,
+          "note": "pictures on, a real picture read; pictures read 2026-11-03 on one RX 9070 XT (results/amd/b174_d2_pictures_2026-11-03/rows_xt_final/probe)"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "mtp",
+          "tokens": 200704,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 202,752; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g5a, cell iqa_mtp_notier_v); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 149504,
+          "note": "text only"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 145408,
+          "note": "text only"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; two chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; two chats at once, the window of each; measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; two chats at once, the window of each; measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 190000,
+          "note": "text only; three chats at once, the window of each (draft width 4); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 169984,
+          "note": "pictures on; two chats at once share this card's cache (the window is the room of both; a chat that does not fit waits); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "mtp",
+          "tokens": 229376,
+          "note": "pictures on; three chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 4,
+          "spec": "mtp",
+          "tokens": 163840,
+          "note": "pictures on; four chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 181808,
+          "note": "text only; three chats at once, the window of each (draft width 4); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "bf16",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 45056,
+          "note": "text only; the largest start that booted and answered, refused at 47,104; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g0, cell iqa_bf16_d1); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "bf16",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 44032,
+          "note": "text only; the largest start that booted and answered, refused at 46,080; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g0, cell iqa_bf16_q4); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "int8",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 90112,
+          "note": "text only; the largest start that booted and answered, refused at 91,136; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g0, cell iqa_int8_d1); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "int8",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 84992,
+          "note": "text only; the largest start that booted and answered, refused at 87,040; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g0, cell iqa_int8_q4); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 209920,
+          "note": "text only; the largest start that booted and answered, refused at 210,944; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g0, cell iqa_kvarn_d1); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 189440,
+          "note": "text only; the largest start that booted and answered, refused at 191,488; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g0, cell iqa_kvarn_q4); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tier": true,
+          "tokens": 262144,
+          "on_card": 135168,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; RAM overflow on: the whole 262,144-token window started and answered, 135,168 tokens of it on the card; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g0, cell iqa_tier_d1); one RTX 5060 Ti; pictures read 2026-11-03 on one RTX 5070 Ti (results/amd/b174_d2_pictures_2026-11-03/rows_ti_tier/probe)"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tier": true,
+          "tokens": 262144,
+          "on_card": 135168,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; RAM overflow on: the whole 262,144-token window started and answered, 135,168 tokens of it on the card; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g0, cell iqa_tier_q4); one RTX 5060 Ti; pictures read 2026-11-03 on one RTX 5070 Ti (results/amd/b174_d2_pictures_2026-11-03/rows_ti_tier/probe)"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "off",
+          "tokens": 229376,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 230,400; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g0b, cell iqa_off_notier); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "off",
+          "tier": true,
+          "tokens": 262144,
+          "on_card": 200704,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; RAM overflow on: the whole 262,144-token window started and answered, 200,704 tokens of it on the card; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g0b, cell iqa_tier_off); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "off",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g2, cell iqa_tp2_off); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "bf16",
+          "spec": "mtp",
+          "tokens": 206848,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 207,872; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g4, cell iqa_tp2_mtp_bf16); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "int8",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g4, cell iqa_tp2_mtp_int8); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "bf16",
+          "spec": "mtp",
+          "tokens": 53248,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 54,272; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g5a, cell iqa_bf16_mtp_v); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "int8",
+          "spec": "mtp",
+          "tokens": 77824,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 79,872; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g5a, cell iqa_int8_mtp_v); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "spec": "mtp",
+          "tokens": 242688,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 244,736; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g5a, cell iqa_kvarn_mtp_v); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "mtp",
+          "tier": true,
+          "tokens": 262144,
+          "on_card": 159744,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; RAM overflow on: the whole 262,144-token window started and answered, 159,744 tokens of it on the card; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g5a, cell iqa_tier_mtp_v); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "off",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; 2 chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6, cell iqa_tp2_off_l2); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "off",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; 3 chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6, cell iqa_tp2_off_l3); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 4,
+          "spec": "off",
+          "tokens": 219136,
+          "note": "pictures on, a real picture read; the largest start that booted and answered; 4 chats at once, the window of each, refused at 223,232; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6, cell iqa_tp2_off_l4); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; 2 chats at once, the window of each (draft width 5); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; 2 chats at once, the window of each (draft width 5); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k3v3",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g9, cell iqa_tp2_mtp_kvarn_k3v3); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        }
+      ],
+      "spec_note": "DFlash2 is the fast mode: about 182 tokens per second on short prompts on the 9070 XT against about 113 for MTP-3; it reads pictures too, and with pictures on the window is smaller by what the picture part takes.",
+      "note": "IQ-A: Qwen 3.8 27B in 12.7 GB (3- and 4-bit blocks, the MTP head included). One 16 GB card of either maker, or both RTX 5060 Ti. Recipe IQ-A hybrid head (343c87a3). Cache types: q4_0 (the default: the smallest cache, the longest window); on NVIDIA cards also kvarn 3/3 (smaller than q4), int8 and bf16: the more bits, the more memory per token and the shorter the window. A cache type is listed only where a window was measured for it with this file (the \"Largest window\" button enters that window). Made to be the one file for the RX 9070 XT and the RTX 5070 Ti / 5060 Ti. Started and answered on one and on both RTX 5060 Ti on 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26). A copy that still has the old file ending is known by its hash and is started through a link with the current ending: the engine takes only the current ending.",
+      "default_spec": "dflash2",
+      "embed_host": true,
+      "drafters": [
+        {
+          "file": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "recommended": true
+        },
+        {
+          "file": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json"
+        }
+      ],
+      "kv_vendor": {
+        "nvidia": [
+          "int8",
+          "bf16",
+          "kvarn_k3v3"
+        ]
+      }
+    },
+    {
+      "id": "27b-iqa-rec4",
+      "group": "IQ-A",
+      "family": "27b",
+      "title": "IQ-A, first file (older, 9070 XT)",
+      "files": [
+        "test_rec4.starlight"
+      ],
+      "size": 12762577664,
+      "md5": [
+        "d3bc289eed94c0a50b6540e43e5a997b"
+      ],
+      "vendor": "amd",
+      "needs": [
+        "IQ3_S",
+        "IQ3_XXS",
+        "IQ4_XS"
+      ],
+      "min_cards": 1,
+      "kv": [
+        "q4_0"
+      ],
+      "spec": [
+        "mtp",
+        "dflash2",
+        "off"
+      ],
+      "largest": [
+        {
+          "vendor": "amd",
+          "spec": "mtp",
+          "tokens": 169024,
+          "note": "pictures on"
+        },
+        {
+          "vendor": "amd",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 170496,
+          "note": "text only"
+        },
+        {
+          "vendor": "amd",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 162304,
+          "note": "text only"
+        }
+      ],
+      "spec_note": "On the 9070 XT (greedy, measured): DFlash2 with the Q3 Hybrid drafter decodes about 158 tokens per second at 10,000 tokens of context against 99 for MTP-3, and about 89 against 63 at 100,000; it reads pictures too (with pictures on the window is smaller by what the picture part takes), as MTP-3 does.",
+      "note": "IQ-A-REC4 (d3bc289e), the file the coding benchmark and the loop tests used. One card. Cache type: q4_0 only. The one-card list is q4 and kvarn 3/3, but the 9070 XT engine has no kvarn route (its cache-append kernel takes bf16, int8 or q4_0 only). Largest window measured on this card (q4_0 cache, token table in system RAM, build f9aa85e1a) to start and to serve a prompt filled to it: MTP-3 with pictures 169,024; DFlash2 (no pictures) 169,984 with the Q3 Hybrid drafter and 161,792 with the standard one. The hybrid-head file reaches 174,912 with MTP-3.",
+      "hidden": true,
+      "drafters": [
+        {
+          "file": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "recommended": true
+        },
+        {
+          "file": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json"
+        }
+      ]
+    },
+    {
+      "id": "27b-iqa-nv",
+      "group": "IQ-A",
+      "family": "27b",
+      "title": "IQ-A, NVIDIA-only file (older, 5060 Ti / 5070 Ti)",
+      "files": [
+        "nv_iq_rec4_mseemb_vision2.starlight"
+      ],
+      "size": 13132888832,
+      "md5": [
+        "96131d70c3c8ad84b0a45292bb8ed611"
+      ],
+      "vendor": "nvidia",
+      "needs": [
+        "IQ3_S",
+        "IQ3_XXS",
+        "IQ4_XS"
+      ],
+      "min_cards": 1,
+      "kv": [
+        "q4_0",
+        "kvarn_k3v3"
+      ],
+      "spec": [
+        "mtp",
+        "dflash2",
+        "off"
+      ],
+      "note": "NV-IQ-A-REC4-MSEEMB-VISION2 (96131d70). One card. The picture part is re-made from the BF16 checkpoint (the first file, 3110d6ac, had an empty picture part and is not on the list; every other object is byte-equal to it). Cache types: q4_0 and kvarn 3/3 (kvarn_k3v3), the two the one-card NVIDIA line serves (tools/ops/run_ci_tp1.sh).",
+      "hidden": true,
+      "largest": []
+    },
+    {
+      "id": "27b-iqa-nv-rec4-retired",
+      "group": "IQ-A",
+      "family": "27b",
+      "title": "IQ-A, NVIDIA-only file REC4 (older, 5060 Ti / 5070 Ti; the IQ-A above replaces it)",
+      "files": [
+        "nv_iq_rec4.starlight"
+      ],
+      "size": 13132888832,
+      "md5": [
+        "55e9870fc4aa6f054e9efdad07fc73a5"
+      ],
+      "vendor": "nvidia",
+      "needs": [
+        "IQ3_S",
+        "IQ3_XXS",
+        "IQ4_XS"
+      ],
+      "min_cards": 1,
+      "kv": [
+        "q4_0"
+      ],
+      "spec": [
+        "dflash2",
+        "mtp",
+        "off"
+      ],
+      "default_spec": "dflash2",
+      "note": "NV-IQ-A-REC4 (55e9870f). RETIRED. It stays on the disk and is listed only under \"Show older and other files\"; no hand-added entry can bring it back as the file to use (the list hides every entry that names this hash). Measured 2026-10-25 with the lane's guard (10,000-token prompt, q4_0 cache, greedy, 192 tokens, one run): one 5060 Ti decode 29.3 plain / 77.2 MTP-3 / 106.5 DFlash2 tok/s; two 5060 Ti 51.5 plain / 129.4 MTP-3 / 172.2 DFlash2 tok/s (results/nv_tp1/iqmerge_20261025).",
+      "drafters": [
+        {
+          "file": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "recommended": true
+        }
+      ],
+      "hidden": true,
+      "largest": []
+    },
+    {
+      "id": "27b-iqa-nv-rec4-vgraft-retired",
+      "group": "IQ-A",
+      "family": "27b",
+      "title": "IQ-A, NVIDIA-only file REC4 with a grafted picture part (older, 5060 Ti / 5070 Ti; the IQ-A above replaces it)",
+      "files": [
+        "nv_iq_rec4_vgraft.starlight"
+      ],
+      "size": 13132888832,
+      "md5": [
+        "63422865b12fb47abf658359e1adc874"
+      ],
+      "vendor": "nvidia",
+      "needs": [
+        "IQ3_S",
+        "IQ3_XXS",
+        "IQ4_XS"
+      ],
+      "min_cards": 1,
+      "kv": [
+        "q4_0"
+      ],
+      "spec": [
+        "mtp",
+        "dflash2",
+        "off"
+      ],
+      "note": "NV-IQ-A-REC4-VGRAFT (63422865): the REC4 file (55e9870f) with a working picture part grafted in; a test file of the 5060 Ti lane, never the file to use. RETIRED with REC4. Listed only under \"Show older and other files\"; no hand-added entry can bring it back as the file to use.",
+      "hidden": true,
+      "largest": []
+    },
+    {
+      "id": "27b-r119-hybhead",
+      "group": "IQ-A",
+      "family": "27b",
+      "title": "IQ-A, R119 recipe (older, 9070 XT)",
+      "files": [
+        "qwen3_8_27b_iq_r119_hybhead.starlight"
+      ],
+      "size": 12744102144,
+      "md5": [
+        "57ce1959a7d4fed81a088d5e32ebff71"
+      ],
+      "vendor": "amd",
+      "needs": [
+        "IQ3_S",
+        "IQ3_XXS",
+        "IQ4_XS"
+      ],
+      "min_cards": 1,
+      "kv": [
+        "q4_0"
+      ],
+      "spec": [
+        "mtp",
+        "dflash2",
+        "off"
+      ],
+      "largest": [
+        {
+          "vendor": "amd",
+          "spec": "mtp",
+          "tokens": 174208,
+          "note": "pictures on"
+        },
+        {
+          "vendor": "amd",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "tokens": 170112,
+          "note": "text only"
+        }
+      ],
+      "spec_note": "On the 9070 XT (greedy, measured): DFlash2 with the Q3 Hybrid drafter decodes about 158 tokens per second at 10,000 tokens of context against 99 for MTP-3, and about 89 against 63 at 100,000; it reads pictures too (with pictures on the window is smaller by what the picture part takes), as MTP-3 does.",
+      "note": "IQ-R119-HYBHEAD (57ce1959), the file shipped for the 9070 XT. One card. Cache type: q4_0 only. The one-card list is q4 and kvarn 3/3, but the 9070 XT engine has no kvarn route (its cache-append kernel takes bf16, int8 or q4_0 only). Largest window measured on this card (q4_0 cache, token table in system RAM, build f9aa85e1a, rested card) to start: MTP-3 with pictures 174,208 (a prompt of 173,865 tokens served), DFlash2 (no pictures) with the Q3 Hybrid drafter 170,112 (169,773 served); 9070XT_IQ_LAUNCH_LINES.md prints lines 3,072 tokens lower, because the start-up edge moves after the card has worked hard.",
+      "hidden": true,
+      "drafters": [
+        {
+          "file": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+          "recommended": true
+        },
+        {
+          "file": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json"
+        }
+      ]
+    },
+    {
+      "id": "27b-r119-nv",
+      "group": "IQ-A",
+      "family": "27b",
+      "title": "IQ-A, R119 recipe, NVIDIA-only file (older)",
+      "files": [
+        "nv_iq_r119_mseemb_vision2.starlight"
+      ],
+      "size": 13141572352,
+      "md5": [
+        "c2e6aaf1777c0e8110ae6ccbae214779"
+      ],
+      "vendor": "nvidia",
+      "needs": [
+        "IQ3_S",
+        "IQ3_XXS",
+        "IQ4_XS"
+      ],
+      "min_cards": 1,
+      "kv": [
+        "q4_0",
+        "kvarn_k3v3"
+      ],
+      "spec": [
+        "mtp",
+        "dflash2",
+        "off"
+      ],
+      "note": "NV-IQ-R119-MSEEMB-VISION2 (c2e6aaf1). One card. The picture part is re-made from the BF16 checkpoint (the first file, d06128c9, had an empty picture part and is not on the list; every other object is byte-equal to it). Cache types: q4_0 and kvarn 3/3 (kvarn_k3v3), the two the one-card NVIDIA line serves (tools/ops/run_ci_tp1.sh).",
+      "hidden": true,
+      "largest": []
+    },
+    {
+      "id": "27b-c-nv",
+      "group": "NVFP4-mini",
+      "family": "27b",
+      "title": "NVFP4-mini",
+      "effort_note": "Measured at xhigh (coding bench A, 5 tasks, window 98,304, MTP 3, RTX 5070 Ti): 4 of 5 on the first pass, 5 of 5 with a rerun of c4. On c4 one try thought past the whole window and wrote no file, the rerun passed. low and medium were not measured.",
+      "files": [
+        "NVFP4-mini_268fa4ae.starlight",
+        "qwen3_8_27b_p2nvfp4_q3gateup_vision2.starlight",
+        "qwen3_8_27b_p2nvfp4_q3gateup_vision.starlight",
+        "Qwen3.8-27B-NVFP4-mini-Starlight.starlight"
+      ],
+      "size": 13551144192,
+      "md5": [
+        "e0497a0ee4ef864ef4c94fa3a6e0755f",
+        "268fa4aeebba6d6f5641a0667841e31b"
+      ],
+      "min_cards": 1,
+      "kv": [
+        "q4_0",
+        "int8",
+        "bf16",
+        "kvarn_k3v3"
+      ],
+      "spec": [
+        "dflash2",
+        "mtp",
+        "off"
+      ],
+      "vendor": "nvidia",
+      "note": "P2NVFP4-Q3GATEUP-VISION2 (e0497a0e). One card. NVFP4 with gate/up re-made from the BF16 checkpoint at Q3 on every layer; the picture part is re-made from the BF16 checkpoint (the first file of this recipe, 44c1dbc4, had an empty picture part and is not on the list). Starts with DFlash2 and stochastic drafting (the settings page's 'stochastic drafting' box, on; sampled replies with thinking on, real repository text, measured 2026-10-23: 129.3 -> 139.8 tok/s at 10,000 tokens of context (+8.5 %) and 117.4 -> 133.5 at 25,000 (+14.1 %); MTP-3 is slower than DFlash2 at both depths, 115.3 and 109.2; a greedy reply is not changed by the switch; results/amd/stoch_2026-10-23) and, with the token table in system RAM (--embed-host) and the hosted cache (RAM overflow) on, the window is the model's own 262,144 tokens (measured 2026-10-26, results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26). Cache types: q4_0 (the default), kvarn 3/3 (smaller than q4), int8 and bf16: a cache type is listed only where a window was measured for it with this file (the \"Largest window\" button enters that window).",
+      "default_spec": "dflash2",
+      "embed_host": true,
+      "window": 98304,
+      "drafters": [
+        {
+          "file": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "recommended": true
+        },
+        {
+          "file": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json"
+        }
+      ],
+      "largest": [
+        {
+          "vendor": "nvidia",
+          "spec": "mtp",
+          "tokens": 178176,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 180,224; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g5b, cell nvm_mtp_notier_v); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "spec": "mtp",
+          "tokens": 217088,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 219,136; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g5b, cell nvm_kvarn_mtp_v); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 142000,
+          "note": "pictures on; two chats at once share this card's cache (the window is the room of both; a chat that does not fit waits); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 179500,
+          "note": "pictures on; KVarN cache; two chats at once take turns on this cache and share it (the window is the room of both); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tokens": 141000,
+          "note": "text only; boots at 141,000 and is refused at 143,500 with the token table on the card (capacity floor cell, 2026-10-14); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 132500,
+          "note": "text only; measured with the standard 4-bit drafter of the lane; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; the model's own limit; both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "cards": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; the model's own limit; KVarN cache; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; two chats at once, the window of each; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on; KVarN cache; two chats at once; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "mtp",
+          "tokens": 229000,
+          "note": "pictures on; three chats of 229,848 tokens prefilled and answered (2026-10-16); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 4,
+          "spec": "mtp",
+          "tokens": 141000,
+          "note": "pictures on; four chats at once (the engine's own sizing resolved 141,824 with pictures on); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; two chats at once, the model's own limit (505 MiB free on each card); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; KVarN cache; two chats at once, the model's own limit; measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; two chats at once, the model's own limit; measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tokens": 190000,
+          "note": "text only; three chats at once (draft width 4); a launch just above starts and then fails its first request; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tokens": 235000,
+          "note": "text only; KVarN cache; three chats at once (draft width 4); measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "bf16",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tokens": 40960,
+          "note": "text only; the largest start that booted and answered, refused at 43,008; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g1, cell nvm_bf16_d1); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "bf16",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 38912,
+          "note": "text only; the largest start that booted and answered, refused at 40,960; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g1, cell nvm_bf16_q4); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "int8",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tokens": 80896,
+          "note": "text only; the largest start that booted and answered, refused at 82,944; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g1, cell nvm_int8_d1); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "int8",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 75776,
+          "note": "text only; the largest start that booted and answered, refused at 77,824; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g1, cell nvm_int8_q4); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tokens": 189440,
+          "note": "text only; the largest start that booted and answered, refused at 190,464; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g1, cell nvm_kvarn_d1); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 175104,
+          "note": "text only; the largest start that booted and answered, refused at 177,152; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g1, cell nvm_kvarn_q4); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tier": true,
+          "tokens": 262144,
+          "on_card": 126976,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; RAM overflow on: the whole 262,144-token window started and answered, 126,976 tokens of it on the card; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g1, cell nvm_tier_d1); one RTX 5060 Ti; pictures read 2026-11-03 on one RTX 5070 Ti (results/amd/b174_d2_pictures_2026-11-03/rows_ti_tier/probe)"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tier": true,
+          "tokens": 262144,
+          "on_card": 114688,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; RAM overflow on: the whole 262,144-token window started and answered, 114,688 tokens of it on the card; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g1, cell nvm_tier_q4); one RTX 5060 Ti; pictures read 2026-11-03 on one RTX 5070 Ti (results/amd/b174_d2_pictures_2026-11-03/rows_ti_tier/probe)"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "off",
+          "tokens": 179200,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 181,248; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g1b, cell nvm_off_notier); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "off",
+          "tier": true,
+          "tokens": 262144,
+          "on_card": 172032,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; RAM overflow on: the whole 262,144-token window started and answered, 172,032 tokens of it on the card; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g1b, cell nvm_tier_off); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "off",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g2, cell nvm_tp2_off); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "bf16",
+          "spec": "mtp",
+          "tokens": 198656,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 200,704; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g4, cell nvm_tp2_mtp_bf16); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "int8",
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g4, cell nvm_tp2_mtp_int8); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "bf16",
+          "spec": "mtp",
+          "tokens": 46080,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 48,128; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g5b, cell nvm_bf16_mtp_v); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "kv": "int8",
+          "spec": "mtp",
+          "tokens": 90112,
+          "note": "pictures on, a real picture read; the largest start that booted and answered, refused at 92,160; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g5b, cell nvm_int8_mtp_v); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "mtp",
+          "tier": true,
+          "tokens": 262144,
+          "on_card": 143360,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; RAM overflow on: the whole 262,144-token window started and answered, 143,360 tokens of it on the card; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g5b, cell nvm_tier_mtp_v); one RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "off",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; 2 chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6, cell nvm_tp2_off_l2); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "off",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; 3 chats at once, the window of each; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6, cell nvm_tp2_off_l3); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 4,
+          "spec": "off",
+          "tokens": 212992,
+          "note": "pictures on, a real picture read; the largest start that booted and answered; 4 chats at once, the window of each, refused at 217,088; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g6, cell nvm_tp2_off_l4); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 3,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 182272,
+          "note": "text only; the largest start that booted and answered; 3 chats at once, the window of each (draft width 4), refused at 183,296; measured 2026-10-26 (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/probe, queue g9, cell nvm_tp2_d2_q4g64_l3); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "kv": "kvarn_k3v3",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "pictures on, a real picture read; the model's own limit; ONE chat on ONE lane (the engine program of 2026-10-26 or later; the older ones start two lanes for it); measured 2026-10-27 (results/20261027_t029/probe); both RTX 5060 Ti"
+        }
+      ]
+    },
+    {
+      "id": "27b-c2-nv",
+      "group": "NVFP4-mini",
+      "family": "27b",
+      "title": "NVFP4-mini 2 (C2, Q4 on layers 40-63)",
+      "effort_note": "Measured at xhigh (coding bench A, 5 tasks, window 98,304, MTP 3, RTX 5070 Ti): 5 of 5 on the first pass. low and medium were not measured.",
+      "files": [
+        "qwen3_8_27b_p2nvfp4_gu_q4t24_vision2.starlight"
+      ],
+      "size": 14085917952,
+      "md5": [
+        "70e47fb0b3865797950709e41c037fd4"
+      ],
+      "vendor": "nvidia",
+      "min_cards": 1,
+      "kv": [
+        "q4_0",
+        "kvarn_k3v3"
+      ],
+      "spec": [
+        "dflash2",
+        "mtp",
+        "off"
+      ],
+      "note": "P2NVFP4-GUQ4T24-VISION2 (70e47fb0). One card. NVFP4 with gate/up re-made from the BF16 checkpoint (Q4 on layers 40-63, Q3 on layers 0-39); the picture part is re-made from the BF16 checkpoint (the first file of this recipe, f50a778d, had an empty picture part and is not on the list; every other object is byte-equal to it, so the coding bench 5/5 and the KLD 0.0674 of that file hold). Starts with DFlash2 and stochastic drafting (on; sampled replies with thinking on, real repository text, measured 2026-10-23: 107.9 -> 120.6 tok/s at 10,000 tokens of context (+12.3 %) and 109.2 -> 116.4 at 25,000 (+6.2 %); MTP-3 is slower at both depths, 102.5 and 96.6; a greedy reply is not changed by the switch; results/amd/stoch_2026-10-23) and a 65,536-token window with the token table in system RAM (--embed-host): measured 614 MiB free on the card after the engine started; the 98,304-token window leaves 66 MiB (results/amd/window_probe_2026-10-23, window_probe2_2026-10-23). Cache types: q4_0 and kvarn 3/3 (kvarn_k3v3), the two the one-card NVIDIA line serves (tools/ops/run_ci_tp1.sh). kvarn_k3v3 does not start together with DFlash2 on one 16 GB card (measured 2026-10-23, token table in system RAM: short by 240,902,660 bytes after the weights): use q4_0 with DFlash2, or MTP with kvarn_k3v3, which starts at the 98,304-token window (measured 2026-10-23, token table in system RAM: 896 MiB free on the card after the engine started, a prompt of 89,206 tokens answered at 78.9 tok/s; results/amd/stoch_2026-10-23/new_program/probe_k33).",
+      "default_spec": "dflash2",
+      "embed_host": true,
+      "window": 65536,
+      "hidden": true,
+      "drafters": [
+        {
+          "file": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "recommended": true
+        }
+      ],
+      "largest": []
+    },
+    {
+      "id": "27b-7900xtx-q4mix",
+      "group": "7900 XTX 27B",
+      "family": "27b",
+      "title": "Q4-Mix (RX 7900 XTX, gfx1100: one card)",
+      "files": [
+        "Q4-mix_bd65689b.starlight",
+        "qwen3_8_27b_q4_mix_vision.starlight"
+      ],
+      "size": 14270973440,
+      "md5": [
+        "bd65689b34fe048adcb25d9eb6ac9123"
+      ],
+      "vendor": "amd",
+      "targets": [
+        "hip"
+      ],
+      "min_cards": 1,
+      "cards_by": {
+        "hip": [
+          1
+        ]
+      },
+      "kv": [
+        "q4_0"
+      ],
+      "kv_note": "only q4_0 is served on this card: no int8 or bf16 window has been measured on 24 GB, so no row names them and the page offers no higher cache type here. The Flash files on this card carry q4 (the Flash engine's name for its cache tier); the 27B engine's types are q4_0 / int8 / bf16, and the built-in list test refuses the Flash name on a 27B entry",
+      "spec": [
+        "dflash2",
+        "mtp"
+      ],
+      "default_spec": "dflash2",
+      "drafters": [
+        {
+          "file": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "vendors": [
+            "amd"
+          ],
+          "recommended": true
+        },
+        {
+          "file": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+          "vendors": [
+            "amd"
+          ]
+        }
+      ],
+      "vision_budget": 4608,
+      "spec_note": "Two speed settings and nothing else are offered: DFlash2 starts selected, MTP is the other. Both start one chat at the full window 245,760, with or without the hosted cache and with pictures, through the launcher alone (no engine change). Speed at the launcher's own settings (temperature 1, top-p 0.95, top-k 20, thinking on, seed 1; the standard decode benchmark, 3 passes, one engine start each, started the way the launcher starts it): DFlash2 117.12 tok/s, MTP 71.36 tok/s (results/amd/27b_7900xtx_modes_2026-12-01/std_decode/). DFlash2 runs with the Q3-Hybrid drafter, the only one that loads on this file (the original-indexed sidecar is refused at load by the id-space guard). The standard 4-bit drafter's cells stay declared gaps (its file is not on this machine). The file's picture budget is 4,608 vision tokens (card 1916): a 2,600 x 1,768 picture is read at full size and a 4,032 x 3,024 picture is refused by name with the server alive (measured 2026-11-23 on the older engine a72121e53d62bfdc, results/amd/vision_envelope_7900xtx_2026-11-23/probe/q4mix_dflash2_w88064_vision4608.json)",
+      "window": 245760,
+      "largest": [
+        {
+          "vendor": "amd",
+          "target": "hip",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "cards": 1,
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "pictures on; the card-only start of DFlash2 (hosted cache off, 7 guesses, the Q3-Hybrid drafter), measured THROUGH THE LAUNCHER on 2026-12-01 (the launcher's own start of the engine; one chat: --max-context 245760 --kv-capacity 245760, no --max-concurrency), engine starlight-serve sha16 ed9ef35726a7fd8d (commit 4b0c8492f9), no engine edit. Boot 29 s; the picture read right (left blue, right red, panel 7413; 1,747 prompt tokens, 5.9 s); a chat of 220,582 tokens (90 % of the window) read cold in 436.6 s, its second question 0.7 s with 220,589 tokens kept, a 200-word answer at that depth 252 tokens in 9.5 s; the card kept 5,198 MiB free at its lowest. Receipts results/amd/27b_7900xtx_modes_2026-12-01/m_dflash2_card (start, picture read, a short chat) and results/amd/27b_7900xtx_modes_2026-12-01/m_dflash2_card_deep (the deep chat on the same kind of start)"
+        },
+        {
+          "vendor": "amd",
+          "target": "hip",
+          "spec": "dflash2",
+          "drafter": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+          "cards": 1,
+          "tier": true,
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "the page's default start of DFlash2 (hosted cache on, 7 guesses, the Q3-Hybrid drafter), measured THROUGH THE LAUNCHER on 2026-12-01 (the launcher's own start of the engine; one chat: --max-context 245760 --kv-capacity 245760, no --max-concurrency), engine starlight-serve sha16 ed9ef35726a7fd8d (commit 4b0c8492f9), no engine edit. Boot 24 s; a chat of 220,582 tokens (90 % of the window) read cold in 436.3 s, its second question 0.7 s with 220,589 tokens kept, a 200-word answer at that depth 246 tokens in 9.6 s; the card kept 5,456 MiB free at its lowest. Receipts results/amd/27b_7900xtx_modes_2026-12-01/m_dflash2_tier (the deep chat) and results/amd/27b_7900xtx_modes_2026-12-01/m_dflash2_pics (pictures on, same start: the picture read right (left blue, right red, panel 7413; 1,747 prompt tokens, 5.9 s)). The older cell of this row (88,064 tokens, engine a72121e53d62bfdc, results/amd/27b_7900xtx_row_dflash2_tier_2026-11-23) is superseded: that engine's allocator ceiling is not this engine's"
+        },
+        {
+          "vendor": "amd",
+          "target": "hip",
+          "spec": "mtp",
+          "cards": 1,
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "pictures on; the card-only start of MTP (hosted cache off, 3 guesses), measured THROUGH THE LAUNCHER on 2026-12-01 (the launcher's own start of the engine; one chat: --max-context 245760 --kv-capacity 245760, no --max-concurrency), engine starlight-serve sha16 ed9ef35726a7fd8d (commit 4b0c8492f9), no engine edit. Boot 26 s; the picture read right (left blue, right red, panel 7413; 1,747 prompt tokens, 5.9 s); a chat of 220,582 tokens (90 % of the window) read cold in 435.0 s, its second question 0.6 s with 220,589 tokens kept, a 200-word answer at that depth 227 tokens in 8.2 s; the card kept 5,185 MiB free at its lowest. Receipts results/amd/27b_7900xtx_modes_2026-12-01/m_mtp_card (start, picture read, a short chat) and results/amd/27b_7900xtx_modes_2026-12-01/m_mtp_card_deep (the deep chat on the same kind of start)"
+        },
+        {
+          "vendor": "amd",
+          "target": "hip",
+          "spec": "mtp",
+          "cards": 1,
+          "tier": true,
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "the hosted-cache start of MTP (3 guesses, the model's own prediction head), measured THROUGH THE LAUNCHER on 2026-12-01 (the launcher's own start of the engine; one chat: --max-context 245760 --kv-capacity 245760, no --max-concurrency), engine starlight-serve sha16 ed9ef35726a7fd8d (commit 4b0c8492f9), no engine edit. Boot 29 s; the picture read right (left blue, right red, panel 7413; 1,747 prompt tokens, 6.0 s); a chat of 220,582 tokens (90 % of the window) read cold in 434.9 s, its second question 0.6 s with 220,589 tokens kept, a 200-word answer at that depth 279 tokens in 9.8 s; the card kept 5,185 MiB free at its lowest. Receipts results/amd/27b_7900xtx_modes_2026-12-01/m_mtp_tier (pictures on, the deep chat) and results/amd/27b_7900xtx_modes_2026-12-01/m_mtp_text (the same start without pictures, the engine the speed measurement ran on)"
+        }
+      ],
+      "note": "Q4-Mix (bd65689b; the repository Qwen3.8-27B-Q4-mix-Starlight, file Q4-mix_bd65689b.starlight) on the RX 7900 XTX: the one 27B file this card serves, MTP or DFlash2 at the full window 245,760 with one chat, hosted cache on or off; proven through the launcher on 2026-12-01 with the hosted cache on (pictures off and on) and with the card only (pictures on)"
+    },
+    {
+      "id": "flash-turbo-clean",
+      "group": "Flash iq3_s_turbo",
+      "family": "flash",
+      "title": "Flash iq3_s_turbo",
+      "files": [
+        "Qwen3.8-Flash-Next-clean-GSQ-RCO-iq3_s_turbo.starlight.gguf",
+        "Qwen3.8-Flash-Next-iq3_s_turbo-Starlight.starlight.gguf"
+      ],
+      "size": 69554574592,
+      "md5": [
+        "c66bd6afa9b29fa34db5d39513530a35"
+      ],
+      "min_cards": 1,
+      "cards_by": {
+        "hip72": [
+          1
+        ],
+        "nv_cuda120a": [
+          1,
+          2
+        ]
+      },
+      "largest": [
+        {
+          "vendor": "amd",
+          "target": "hip72",
+          "spec": "mtp",
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "a 236,286-token prompt read in 70 s and answered right; a 245,687-token prompt accepted"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "mtp",
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "a 236,286-token prompt read in 60 s and answered right; a 245,687-token prompt accepted"
+        },
+        {
+          "vendor": "nvidia",
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 32768,
+          "suggest": 32768,
+          "note": "RTX 5070 Ti, MTP 3, q4 cache, 32 GiB RAM locked, --lanes 2: 2 concurrent chats verified (`same_words=true`, cancel/reuse PASS) in results/m1_flash_multichat/iq3_s_turbo.json"
+        },
+        {
+          "vendor": "amd",
+          "target": "hip72",
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 32768,
+          "suggest": 32768,
+          "note": "RX 9070 XT, MTP 3, q4 cache, 32 GiB RAM locked, --lanes 2 (`flash_next_gen_hip72_star11_3ccfc7611663a8b6`): 2 concurrent chats verified (`same_words=true`, cancel/reuse PASS) in results/m1_flash_multichat/rx9070xt_iq3_s_turbo.json"
+        },
+        {
+          "vendor": "amd",
+          "target": "hip72",
+          "spec": "mtp",
+          "tokens": 262144,
+          "tier": true,
+          "on_card": 32768,
+          "note": "the model's own limit; a 230,466-token prompt answered the same as without the overflow, read 13 % slower"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "mtp",
+          "tokens": 262144,
+          "tier": true,
+          "on_card": 32768,
+          "note": "the model's own limit; a 230,466-token prompt answered the same as without the overflow, but read 7 times slower (this card sits in a narrow PCIe slot)"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "both cards (the tensor split), the model's own limit; the Launcher started windows of 196,608, 245,760 and 262,144 on both RTX 5060 Ti, and each answered a text question and served a prompt that fills the window (236,000 and 255,000 tokens), pictures on; the window is a measured start, a 5060 Ti receipt (results/nvidia_iq_a/launcher_tp1_tp2_2026-10-26/matrix_live)"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "two RTX 5060 Ti, MTP 3, q4 cache, 48 GiB of system RAM assigned, --lanes 2 (the guess head on, cache-aware routing 0.4, --tp2): two chats at once, each its own conversation with 245,760 tokens of window; starlight-ci on 2026-11-30, serve.flash-turbo-clean.steps.multichat_mtp and steps.multichat (the same two chats with plain decoding), engine flash_next_gen_nv_m2_1919_607852e72a1e0887.bin, run verdict: PASS (59 arms: 59 PASS) A larger two-chat window was not measured: this row is what was run."
+        },
+        {
+          "vendor": "amd",
+          "target": "hip",
+          "spec": "mtp",
+          "tokens": 131072,
+          "suggest": 131072,
+          "note": "started through the Launcher on the RX 7900 XTX (gfx1100), MTP, q4 cache, 46 GiB RAM locked, max-ctx 131072; BetterBench weighted decode measured at this window (results/amd/xxs_integration_7900xtx), full expert-tier pin + STARLIGHT_FN_ZEROCOPY=0; **only the q4 cache is offered here: no q8 or f16 window has been measured on this 24 GB card, and the page offers a cache type only when a measured row confirms it**"
+        }
+      ],
+      "kv": [
+        "q4"
+      ],
+      "spec": [
+        "mtp"
+      ],
+      "note": "Qwen3.8-Flash-Next. One card of either maker: the experts that do not fit the card live in system RAM. The NVIDIA program also takes both cards: ticking two starts the tensor split (both cards run every layer, the heads and the experts are cut between them; the system RAM still holds the experts that do not fit). Cache types: q4 (the default: the smallest cache). The engine also has q8 and f16 as quality controls (engine.cpp, STARLIGHT_FN_KV_DTYPE); they are listed once a window is measured for them."
+    },
+    {
+      "id": "flash-xxs-turbo",
+      "group": "Flash iq3_xxs_turbo",
+      "family": "flash",
+      "title": "Flash iq3_xxs_turbo",
+      "files": [
+        "Qwen3.8-Flash-Next-clean-iq3_xxs_turbo.starlight.gguf",
+        "Qwen3.8-Flash-Next-clean-GyroM-A.starlight.gguf",
+        "Qwen3.8-Flash-Next-iq3_xxs_turbo-Starlight.starlight.gguf"
+      ],
+      "size": 58714951456,
+      "md5": [
+        "ce1b41c67ef9b525fa593131118e7d9d",
+        "1c100b07132f858760beaa1550133e2f"
+      ],
+      "needs": [
+        "TQ2_T"
+      ],
+      "min_cards": 1,
+      "cards_by": {
+        "hip72": [
+          1
+        ],
+        "nv_cuda120a": [
+          1,
+          2
+        ]
+      },
+      "kv": [
+        "q4"
+      ],
+      "spec": [
+        "mtp"
+      ],
+      "largest": [
+        {
+          "vendor": "amd",
+          "target": "hip72",
+          "spec": "mtp",
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "a 236,286-token prompt read in 68 s and answered right (all three planted codes), a follow-up turn on it answered in 0.8 s; a 245,687-token prompt accepted; a prompt over the window refused with the window named; started through the Launcher's page on the RX 9070 XT, MTP 3, q4 cache, 46 GiB RAM locked, whole cache on the card"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "mtp",
+          "tokens": 131072,
+          "suggest": 131072,
+          "note": "a 124,678-token prompt read in 32 s and answered right (all three planted codes), a follow-up turn on it answered in 0.8 s; a 131,066-token prompt accepted; a prompt over the window refused with the window named; started through the Launcher's page on the RTX 5070 Ti, MTP 3, q4 cache, 46 GiB RAM locked, whole cache on the card"
+        },
+        {
+          "vendor": "amd",
+          "target": "hip",
+          "spec": "mtp",
+          "tokens": 131072,
+          "suggest": 131072,
+          "note": "started through the Launcher on the RX 7900 XTX (gfx1100), MTP, q4 cache, 46 GiB RAM locked, max-ctx 131072; BetterBench weighted decode measured at this window (results/amd/xxs_integration_7900xtx), full expert-tier pin + STARLIGHT_FN_ZEROCOPY=0; **only the q4 cache is offered here: no q8 or f16 window has been measured on this 24 GB card, and the page offers a cache type only when a measured row confirms it**.  pictures on, a real picture read: the same file booted with the page's own picture clause --vision-mmproj mmproj-Qwen3.8-Flash-Next-BF16.gguf --vision-threads 6 --vision-max-tokens 1024 (apps/launcher/command.go:699-701 and pictureBudget(\"flash\")=1024, apps/launcher/pictures.go:39) was ready in 35 s and read the colours in order, the number 4821, two pictures in one message and the next turn with 362 prompt tokens restored off the prefix cache; receipt results/amd/27b_7900xtx_pictures_2026-11-22/flash_vision_2026-11-23_page_clause/vision_check.log, engine build tag sha256[:16] bbaaa52743137c34, 2026-11-23 14:49"
+        },
+        {
+          "vendor": "nvidia",
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 32768,
+          "suggest": 32768,
+          "note": "RTX 5070 Ti, MTP 3, q4 cache, 32 GiB RAM locked, --lanes 2: 2 concurrent chats verified (`same_words=true`, cancel/reuse PASS) in results/m1_flash_multichat/iq3_xxs_turbo.json"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "both cards (the tensor split), the model's own limit; the Launcher started windows of 196,608, 245,760 and 262,144 on both RTX 5060 Ti, and each answered a text question and served a prompt that fills the window (196,608 tokens window: a 185,030-token prompt read in 59 s and answered right; 245,760 tokens window: a 236,032-token prompt read in 76 s and answered right; 262,144 tokens window: a 255,030-token prompt read in 82 s and answered right); ready in 15 s; the window is a measured start, a 5060 Ti receipt (results/nvidia_flash_xxs/t175_two_cards_final_2026-11-10/matrix_bank, Flash program c58fddb098aed19f)"
+        },
+        {
+          "vendor": "amd",
+          "target": "hip72",
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 32768,
+          "suggest": 32768,
+          "note": "RX 9070 XT, MTP 3, q4 cache, 32 GiB RAM locked, --lanes 2 (`flash_next_gen_hip72_star11_3ccfc7611663a8b6`): 2 concurrent chats verified (`same_words=true`, cancel/reuse PASS) in results/m1_flash_multichat/rx9070xt_iq3_xxs_turbo.json"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "two RTX 5060 Ti, MTP 3, q4 cache, 48 GiB of system RAM assigned, --lanes 2 (the guess head on, cache-aware routing 0.4, --tp2): two chats at once, each its own conversation with 245,760 tokens of window; starlight-ci on 2026-11-30, serve.flash-xxs-turbo.steps.multichat_mtp and steps.multichat, engine flash_next_gen_nv_m2_1919_607852e72a1e0887.bin, run verdict: PASS (59 arms: 59 PASS) A larger two-chat window was not measured: this row is what was run."
+        }
+      ],
+      "note": "Qwen3.8-Flash-Next iq3_xxs_turbo (54.7 GiB; the Hugging Face repository Qwen3.8-Flash-Next-iq3_xxs_turbo-Starlight). The experts are stored with a trellis code of 2.125 bits a weight, so the file is smaller than the Flash file above and the cards hold more experts. One card of either maker: the experts that do not fit the card live in system RAM. It needs an engine program that reads the trellis code (the Launcher picks the newest one that does). Cache type: q4 (the smallest; the engine also has q8 and f16 as quality controls, listed once a window is measured for them). The file as first made (md5 1c100b07) is recognised too."
+    },
+    {
+      "id": "flash-xxs-turbo-mini",
+      "group": "Flash iq3_xxs_turbo_mini",
+      "family": "flash",
+      "title": "Flash iq3_xxs_turbo_mini",
+      "files": [
+        "Qwen3.8-Flash-Next-clean-iq3_xxs_turbo_mini.starlight.gguf",
+        "Qwen3.8-Flash-Next-clean-GyroM-A-small.starlight.gguf",
+        "Qwen3.8-Flash-Next-iq3_xxs_turbo_mini-Starlight.starlight.gguf"
+      ],
+      "size": 53714922144,
+      "md5": [
+        "c258b52389506acaa4ff0630c2af0c09",
+        "e76508a3a68fb153c0b562fddcfd07d7"
+      ],
+      "needs": [
+        "TQ2_T",
+        "TQ3_K"
+      ],
+      "min_cards": 1,
+      "cards_by": {
+        "hip72": [
+          1
+        ],
+        "nv_cuda120a": [
+          1,
+          2
+        ]
+      },
+      "kv": [
+        "q4"
+      ],
+      "spec": [
+        "mtp"
+      ],
+      "largest": [
+        {
+          "vendor": "amd",
+          "target": "hip72",
+          "spec": "mtp",
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "a 236,286-token prompt read in 67 s and answered right (all three planted codes), a follow-up turn on it answered in 0.8 s; a 245,687-token prompt accepted; a prompt over the window refused with the window named; started through the Launcher's page on the RX 9070 XT, MTP 3, q4 cache, 46 GiB RAM locked, whole cache on the card"
+        },
+        {
+          "vendor": "nvidia",
+          "spec": "mtp",
+          "tokens": 131072,
+          "suggest": 131072,
+          "note": "a 124,678-token prompt read in 31 s and answered right (all three planted codes), a follow-up turn on it answered in 0.8 s; a 131,066-token prompt accepted; a prompt over the window refused with the window named; started through the Launcher's page on the RTX 5070 Ti, MTP 3, q4 cache, 46 GiB RAM locked, whole cache on the card"
+        },
+        {
+          "vendor": "amd",
+          "target": "hip",
+          "spec": "mtp",
+          "tokens": 131072,
+          "suggest": 131072,
+          "note": "started through the Launcher on the RX 7900 XTX (gfx1100), MTP, q4 cache, 46 GiB RAM locked, max-ctx 131072; BetterBench weighted decode measured at this window (results/amd/xxs_integration_7900xtx), full expert-tier pin + STARLIGHT_FN_ZEROCOPY=0; **only the q4 cache is offered here: no q8 or f16 window has been measured on this 24 GB card, and the page offers a cache type only when a measured row confirms it**"
+        },
+        {
+          "vendor": "nvidia",
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 244736,
+          "suggest": 244736,
+          "note": "RTX 5070 Ti, MTP 3, q4 cache, 32 GiB RAM locked, --lanes 2 (--kv-host-tier OFF): 2 concurrent keys verified through Launcher (results/m1_flash_multichat/full_ctx_238k_2chat_receipt.json, iq3_xxs_turbo_mini.json, benchmarks/1x5070_Ti/2026-11-24_lanes2_mini_245k/)"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "spec": "mtp",
+          "tokens": 262144,
+          "suggest": 262144,
+          "note": "both cards (the tensor split), the model's own limit; the Launcher started windows of 196,608, 245,760 and 262,144 on both RTX 5060 Ti, and each answered a text question and served a prompt that fills the window (196,608 tokens window: a 185,030-token prompt read in 58 s and answered right; 245,760 tokens window: a 236,032-token prompt read in 75 s and answered right; 262,144 tokens window: a 255,030-token prompt read in 83 s and answered right); ready in 15 s; the window is a measured start, a 5060 Ti receipt (results/nvidia_flash_xxs/t175_two_cards_final_2026-11-10/matrix_bank, Flash program c58fddb098aed19f)"
+        },
+        {
+          "vendor": "amd",
+          "target": "hip72",
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 244736,
+          "suggest": 244736,
+          "note": "RX 9070 XT, MTP 3, q4 cache, 48 GiB RAM locked, --lanes 2 (--kv-host-tier OFF): 2 concurrent keys verified through Launcher (results/m1_flash_multichat/rx9070xt_full_ctx_238k_2chat_receipt.json, rx9070xt_iq3_xxs_turbo_mini.json)"
+        },
+        {
+          "vendor": "nvidia",
+          "cards": 2,
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 245760,
+          "suggest": 245760,
+          "note": "two RTX 5060 Ti, MTP 3, q4 cache, 48 GiB of system RAM assigned, --lanes 2 (the guess head on, cache-aware routing 0.4, --tp2): two chats at once, each its own conversation with 245,760 tokens of window; starlight-ci on 2026-11-30, serve.flash-xxs-turbo-mini.steps.multichat_mtp and steps.multichat, engine flash_next_gen_nv_m2_1919_607852e72a1e0887.bin, run verdict: PASS (59 arms: 59 PASS) A larger two-chat window was not measured: this row is what was run."
+        },
+        {
+          "vendor": "amd",
+          "target": "hip",
+          "lanes": 2,
+          "spec": "mtp",
+          "tokens": 245000,
+          "suggest": 245000,
+          "note": "RX 7900 XTX (gfx1100), MTP 3, q4 cache, RAM auto (77.9 GiB assigned), --lanes 2: started through the Launcher at 245,000 tokens with two chat lanes; the two-chat behaviour (`same_words=true`, max_gap=0.862s, cancel/reuse PASS) was verified at 32,768 tokens in results/m4_flash_multichat/rx7900xtx_iq3_xxs_turbo_mini.json; a prompt that fills the whole window on both chats has not been read on this card yet"
+        }
+      ],
+      "note": "Qwen3.8-Flash-Next iq3_xxs_turbo_mini (50.0 GiB; the repository Qwen3.8-Flash-Next-iq3_xxs_turbo_mini-Starlight): the same model with the per-layer token table coded the same way too. The experts are stored with a trellis code of 2.125 bits a weight, so the file is smaller and the cards hold more experts. One card of either maker: the experts that do not fit the card live in system RAM. It needs an engine program that reads the trellis code (the Launcher picks the newest one that does). Cache type: q4 (the smallest; the engine also has q8 and f16 as quality controls, listed once a window is measured for them). The file as first made (md5 e76508a3) is recognised too."
+    }
+  ]
+}

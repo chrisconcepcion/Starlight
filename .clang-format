@@ -1,0 +1,43 @@
+BasedOnStyle: LLVM
+
+IndentPPDirectives: AfterHash
+
+AllowShortIfStatementsOnASingleLine: true
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: true
+AllowShortFunctionsOnASingleLine: true
+AllowShortEnumsOnASingleLine: true
+
+ColumnLimit: 100
+
+AlignConsecutiveAssignments: true
+AlignConsecutiveMacros: true
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 0
+
+AlwaysBreakTemplateDeclarations: Yes
+
+BinPackArguments: true
+BinPackParameters: true
+
+EmptyLineAfterAccessModifier: Never
+EmptyLineBeforeAccessModifier: Leave
+
+IncludeBlocks: Regroup
+SortIncludes: Never
+
+SortUsingDeclarations: Never
+
+PackConstructorInitializers: BinPack
+
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+SeparateDefinitionBlocks: Always
+
+IndentWidth: 4
+TabWidth: 4
+AccessModifierOffset: -4
+
+MaxEmptyLinesToKeep: 3

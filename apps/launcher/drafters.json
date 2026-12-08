@@ -1,0 +1,55 @@
+{
+  "drafters": [
+    {
+      "file": "qwen38_27b_dflash2_zlab_mlp3i4.sidecar.json",
+      "label": "Q3 Hybrid",
+      "note": "855 MiB. The MLP matrices in IQ3_S, everything else in IQ4_XS. It guesses as many tokens right as the standard 4-bit drafter and is 129 MiB smaller, which leaves room for about 8,000 more tokens of context (measured on IQ-A, RX 9070 XT)."
+    },
+    {
+      "file": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+      "label": "Standard 4-bit drafter",
+      "note": "984 MiB. The original drafter, the one the others were compared with, with the cut word list (141,312 words)."
+    },
+    {
+      "file": "v5_zlab_rope10m_q4g64_p2c.sidecar.json",
+      "label": "Standard 4-bit drafter",
+      "same_as": "qwen38_27b_dflash2_zlab_q4g64_pruned.sidecar.json",
+      "note": "948 MiB. The standard 4-bit drafter as the 5060 Ti lane packed it: the same z-lab weights at 4 bits and the same cut word list (141,312 words); it is the file the 5060 Ti boot page names for NVFP4-mini. Taken in place of the one with the long name when that one is not in your folders."
+    },
+    {
+      "file": "qwen38_27b_dflash2_zlab_hyb3_pruned.sidecar.json",
+      "label": "Q3 Hybrid (non-IQ)",
+      "note": "806 MiB. The same idea in Starlight's own 3-bit and 4-bit formats instead of IQ: 3-bit rows where the engine's 3-bit route takes them, standard 4-bit for the rest. The one Artifact C and C2 start with."
+    },
+    {
+      "file": "qwen38_27b_dflash2_zlab_q3g64_pruned.sidecar.json",
+      "label": "3-bit drafter (experimental)",
+      "note": "770 MiB. Not measured on the files of the list."
+    },
+    {
+      "file": "qwen38_27b_dflash2_zlab_q2g64_pruned.sidecar.json",
+      "label": "2-bit drafter (experimental)",
+      "note": "556 MiB, the smallest. Not measured on the files of the list."
+    },
+    {
+      "file": "qwen38_27b_dflash2_zlab_q4g64_pruned_s6vocab120k.sidecar.json",
+      "label": "4-bit drafter, 120k word list (experimental)",
+      "note": "973 MiB. A variant of the standard drafter with a smaller word list. Not measured on the files of the list."
+    },
+    {
+      "file": "qwen38_27b_dflash2_zlab_w8g32_pruned.sidecar.json",
+      "label": "8-bit drafter (experimental)",
+      "note": "1.9 GiB, the biggest. Not measured on the files of the list."
+    },
+    {
+      "file": "qwen38_27b_dflash2_syvai_w4a16_in_q4g64_pruned.sidecar.json",
+      "label": "4-bit drafter from syvai (experimental)",
+      "note": "984 MiB. Made from another source model (syvai). Not measured on the files of the list."
+    },
+    {
+      "file": "v4_zlab_rope10m_q4g64.sidecar.json",
+      "label": "Standard 4-bit drafter (whole word list)",
+      "note": "975 MiB. The standard 4-bit drafter with all 248,320 words of the model (the cut one, 141,312 words, goes with the IQ files and NVFP4-mini). The only one NVFP4 and Ninfer-original can use: the engine refuses a cut drafter on a file with the whole word list (\"DFlash2 sidecar id-space mismatch\")."
+    }
+  ]
+}

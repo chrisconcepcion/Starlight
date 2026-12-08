@@ -1,0 +1,1965 @@
+[
+ {
+  "name": "user only, template defaults (thinking on, effort absent = xhigh)",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "effort high is the xhigh instruction",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "high",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "effort xhigh",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "xhigh",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "effort medium adds no instruction and no system turn",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "medium",
+  "preserve": true,
+  "expect": "<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "effort low",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "low",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to low. Keep your thinking brief and focused, moving directly to the conclusion without unnecessary elaboration.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "system + user, defaults",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "You are helpful.",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\nYou are helpful.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "system + user, effort medium",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "You are helpful.",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "medium",
+  "preserve": true,
+  "expect": "<|im_start|>system\nYou are helpful.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "system + user, effort low",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "You are helpful.",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "low",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to low. Keep your thinking brief and focused, moving directly to the conclusion without unnecessary elaboration.\n\nYou are helpful.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "system, developer and blank system messages merge with a newline, trimmed",
+  "msgs": [
+   {
+    "role": "system",
+    "content": " a \n",
+    "reasoning": ""
+   },
+   {
+    "role": "developer",
+    "content": "b",
+    "reasoning": ""
+   },
+   {
+    "role": "system",
+    "content": "   ",
+    "reasoning": ""
+   },
+   {
+    "role": "system",
+    "content": "c",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\na\nb\nc<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a blank system message and effort medium leave no system turn",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "  \n ",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "medium",
+  "preserve": true,
+  "expect": "<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "thinking off: no instruction, closed think block",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "sys",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": false,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nsys<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "thinking off without system",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": false,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "thinking explicitly on",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "content is trimmed",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "\n\n  hello \t\n",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nhello<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "Unicode whitespace is trimmed like str.strip()",
+  "msgs": [
+   {
+    "role": "system",
+    "content": " sys　",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": " 　x y  \n ",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": " answer ",
+    "reasoning": "r "
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\nsys<|im_end|>\n<|im_start|>user\nx y<|im_end|>\n<|im_start|>assistant\n<think>\nr\n</think>\n\nanswer<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "non-trimmed look-alikes stay (zero width space, BOM)",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "​x﻿",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\n​x﻿<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "two turns: the assistant turn carries its reasoning",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": "r1"
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\n<think>\nr1\n</think>\n\na1<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "an assistant turn without reasoning gets an empty think block",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\na1<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "assistant reasoning is trimmed",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": "\n r1 \n\n"
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\n<think>\nr1\n</think>\n\na1<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a non-string reasoning_content is empty",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\na1<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "preserve_thinking false drops the thinking of earlier turns",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": "r1"
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a2",
+    "reasoning": "r2"
+   },
+   {
+    "role": "user",
+    "content": "q3",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": false,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\na1<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\na2<|im_end|>\n<|im_start|>user\nq3<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "preserve_thinking false keeps the thinking after the last user query",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": "r1"
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a2",
+    "reasoning": "r2"
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": false,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\na1<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\n<think>\nr2\n</think>\n\na2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "preserve_thinking true",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": "r1"
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\n<think>\nr1\n</think>\n\na1<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "system + three turns, effort low, preserve false",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "sys",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": "r1"
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a2",
+    "reasoning": "r2"
+   },
+   {
+    "role": "user",
+    "content": "q3",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "low",
+  "preserve": false,
+  "expect": "<|im_start|>system\nReasoning effort is set to low. Keep your thinking brief and focused, moving directly to the conclusion without unnecessary elaboration.\n\nsys<|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\na1<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\na2<|im_end|>\n<|im_start|>user\nq3<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "an assistant message alone",
+  "msgs": [
+   {
+    "role": "assistant",
+    "content": "a",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\na<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "an empty assistant answer",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "reasoning": "r"
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq<|im_end|>\n<|im_start|>assistant\n<think>\nr\n</think>\n\n<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "multi-line content with template-looking text",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "line1\nline2\n\nline4 <|im_end|> <think> {{ x }} {% y %}",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nline1\nline2\n\nline4 <|im_end|> <think> {{ x }} {% y %}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "tool-response-looking user message is not a query (preserve false)",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": "r1"
+   },
+   {
+    "role": "user",
+    "content": "<tool_response>\nx\n</tool_response>",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a2",
+    "reasoning": "r2"
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": false,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\n<think>\nr1\n</think>\n\na1<|im_end|>\n<|im_start|>user\n<tool_response>\nx\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\nr2\n</think>\n\na2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a user message that only starts with a tool response is a query",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": "r1"
+   },
+   {
+    "role": "user",
+    "content": "<tool_response>x</tool_response> and more",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a2",
+    "reasoning": "r2"
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": false,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\na1<|im_end|>\n<|im_start|>user\n<tool_response>x</tool_response> and more<|im_end|>\n<|im_start|>assistant\n<think>\nr2\n</think>\n\na2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "error: unsupported effort",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "bogus",
+  "preserve": true,
+  "error": "Unexpected reasoning effort bogus. Supported types are xhigh (default), medium, and low."
+ },
+ {
+  "name": "error: none is not a template level (the server turns it into thinking off before rendering)",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "none",
+  "preserve": true,
+  "error": "Unexpected reasoning effort none. Supported types are xhigh (default), medium, and low."
+ },
+ {
+  "name": "an unsupported effort is ignored when thinking is off",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": false,
+  "effort": "bogus",
+  "preserve": true,
+  "expect": "<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "error: system message after the first turn",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   },
+   {
+    "role": "system",
+    "content": "late",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "error": "System message must be at the beginning."
+ },
+ {
+  "name": "error: developer message after the first turn",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   },
+   {
+    "role": "developer",
+    "content": "late",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "error": "System message must be at the beginning."
+ },
+ {
+  "name": "error: no messages",
+  "msgs": [],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "error": "No messages provided."
+ },
+ {
+  "name": "tools, user only, defaults",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "What is the weather in Paris?",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_weather",
+     "description": "Get the current weather for a city.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "city": {
+        "type": "string",
+        "description": "City name"
+       },
+       "unit": {
+        "type": "string",
+        "enum": [
+         "celsius",
+         "fahrenheit"
+        ]
+       }
+      },
+      "required": [
+       "city"
+      ]
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Get the current weather for a city.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"City name\"}, \"unit\": {\"type\": \"string\", \"enum\": [\"celsius\", \"fahrenheit\"]}}, \"required\": [\"city\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWhat is the weather in Paris?<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "tools, effort medium: no reasoning line, tool block still first",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "medium",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_weather",
+     "description": "Get the current weather for a city.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "city": {
+        "type": "string",
+        "description": "City name"
+       },
+       "unit": {
+        "type": "string",
+        "enum": [
+         "celsius",
+         "fahrenheit"
+        ]
+       }
+      },
+      "required": [
+       "city"
+      ]
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Get the current weather for a city.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"City name\"}, \"unit\": {\"type\": \"string\", \"enum\": [\"celsius\", \"fahrenheit\"]}}, \"required\": [\"city\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "tools + system, defaults",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "You are a coding agent.\nBe brief.",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "read_file",
+     "description": "Read a file from disk.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "default": 0
+       },
+       "limit": {
+        "type": "number",
+        "default": 0.5
+       }
+      },
+      "required": [
+       "path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "bash",
+     "description": "Run a shell command.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "command": {
+        "type": "string"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"read_file\", \"description\": \"Read a file from disk.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\"}, \"offset\": {\"type\": \"integer\", \"minimum\": 0, \"default\": 0}, \"limit\": {\"type\": \"number\", \"default\": 0.5}}, \"required\": [\"path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"bash\", \"description\": \"Run a shell command.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"command\": {\"type\": \"string\"}}, \"required\": []}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nYou are a coding agent.\nBe brief.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "tools + system, thinking off",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "sys",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": false,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "bash",
+     "description": "Run a shell command.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "command": {
+        "type": "string"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"bash\", \"description\": \"Run a shell command.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"command\": {\"type\": \"string\"}}, \"required\": []}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nsys<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "tools + system, effort low",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "sys",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "low",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_weather",
+     "description": "Get the current weather for a city.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "city": {
+        "type": "string",
+        "description": "City name"
+       },
+       "unit": {
+        "type": "string",
+        "enum": [
+         "celsius",
+         "fahrenheit"
+        ]
+       }
+      },
+      "required": [
+       "city"
+      ]
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to low. Keep your thinking brief and focused, moving directly to the conclusion without unnecessary elaboration.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Get the current weather for a city.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"City name\"}, \"unit\": {\"type\": \"string\", \"enum\": [\"celsius\", \"fahrenheit\"]}}, \"required\": [\"city\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nsys<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "an empty tools list adds no tool block",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "sys",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\nsys<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "odd characters and numbers in a tool schema",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "hi",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "odd",
+     "description": "naïve ☃   tab\t \"quote\" \\ back \u0001 <b>&</b>",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "n": {
+        "type": "number",
+        "minimum": 1e-05,
+        "maximum": 1e+16,
+        "default": 1.5
+       },
+       "xs": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "k": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       },
+       "empty": {
+        "type": "object",
+        "properties": {}
+       }
+      },
+      "required": [
+       "n"
+      ]
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"odd\", \"description\": \"naïve ☃   tab\\t \\\"quote\\\" \\\\ back \\u0001 <b>&</b>\", \"parameters\": {\"type\": \"object\", \"properties\": {\"n\": {\"type\": \"number\", \"minimum\": 1e-05, \"maximum\": 1e+16, \"default\": 1.5}, \"xs\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"k\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}]}}}}, \"empty\": {\"type\": \"object\", \"properties\": {}}}, \"required\": [\"n\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a tool round trip: call without content, one result",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "Weather in Paris?",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "reasoning": "need the weather",
+    "tool_calls": [
+     {
+      "name": "get_weather",
+      "arguments": {
+       "city": "Paris"
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "sunny, 21 C",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_weather",
+     "description": "Get the current weather for a city.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "city": {
+        "type": "string",
+        "description": "City name"
+       },
+       "unit": {
+        "type": "string",
+        "enum": [
+         "celsius",
+         "fahrenheit"
+        ]
+       }
+      },
+      "required": [
+       "city"
+      ]
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Get the current weather for a city.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"City name\"}, \"unit\": {\"type\": \"string\", \"enum\": [\"celsius\", \"fahrenheit\"]}}, \"required\": [\"city\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWeather in Paris?<|im_end|>\n<|im_start|>assistant\n<think>\nneed the weather\n</think>\n\n<tool_call>\n<function=get_weather>\n<parameter=city>\nParis\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nsunny, 21 C\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a tool round trip with content before the call",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "Weather?",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "Let me check.",
+    "reasoning": "r",
+    "tool_calls": [
+     {
+      "name": "get_weather",
+      "arguments": {
+       "city": "Paris",
+       "unit": "celsius"
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "sunny",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_weather",
+     "description": "Get the current weather for a city.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "city": {
+        "type": "string",
+        "description": "City name"
+       },
+       "unit": {
+        "type": "string",
+        "enum": [
+         "celsius",
+         "fahrenheit"
+        ]
+       }
+      },
+      "required": [
+       "city"
+      ]
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Get the current weather for a city.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"City name\"}, \"unit\": {\"type\": \"string\", \"enum\": [\"celsius\", \"fahrenheit\"]}}, \"required\": [\"city\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWeather?<|im_end|>\n<|im_start|>assistant\n<think>\nr\n</think>\n\nLet me check.\n\n<tool_call>\n<function=get_weather>\n<parameter=city>\nParis\n</parameter>\n<parameter=unit>\ncelsius\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nsunny\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "two calls in one turn, every kind of argument value",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "go",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "Doing both.\n",
+    "reasoning": "",
+    "tool_calls": [
+     {
+      "name": "read_file",
+      "arguments": {
+       "path": "a/b.txt\nsecond line",
+       "offset": 3,
+       "limit": 2.5
+      }
+     },
+     {
+      "name": "odd",
+      "arguments": {
+       "n": 1e-05,
+       "xs": [
+        {
+         "k": null
+        },
+        {
+         "k": "v"
+        }
+       ],
+       "empty": {},
+       "flag": true,
+       "uni": "naïve ☃"
+      }
+     }
+    ]
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "read_file",
+     "description": "Read a file from disk.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "default": 0
+       },
+       "limit": {
+        "type": "number",
+        "default": 0.5
+       }
+      },
+      "required": [
+       "path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "odd",
+     "description": "naïve ☃   tab\t \"quote\" \\ back \u0001 <b>&</b>",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "n": {
+        "type": "number",
+        "minimum": 1e-05,
+        "maximum": 1e+16,
+        "default": 1.5
+       },
+       "xs": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "k": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       },
+       "empty": {
+        "type": "object",
+        "properties": {}
+       }
+      },
+      "required": [
+       "n"
+      ]
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"read_file\", \"description\": \"Read a file from disk.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\"}, \"offset\": {\"type\": \"integer\", \"minimum\": 0, \"default\": 0}, \"limit\": {\"type\": \"number\", \"default\": 0.5}}, \"required\": [\"path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"odd\", \"description\": \"naïve ☃   tab\\t \\\"quote\\\" \\\\ back \\u0001 <b>&</b>\", \"parameters\": {\"type\": \"object\", \"properties\": {\"n\": {\"type\": \"number\", \"minimum\": 1e-05, \"maximum\": 1e+16, \"default\": 1.5}, \"xs\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"k\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}]}}}}, \"empty\": {\"type\": \"object\", \"properties\": {}}}, \"required\": [\"n\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\ngo<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nDoing both.\n\n<tool_call>\n<function=read_file>\n<parameter=path>\na/b.txt\nsecond line\n</parameter>\n<parameter=offset>\n3\n</parameter>\n<parameter=limit>\n2.5\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=odd>\n<parameter=n>\n1e-05\n</parameter>\n<parameter=xs>\n[{\"k\": null}, {\"k\": \"v\"}]\n</parameter>\n<parameter=empty>\n{}\n</parameter>\n<parameter=flag>\ntrue\n</parameter>\n<parameter=uni>\nnaïve ☃\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "two consecutive tool results share one user turn",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "go",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "reasoning": "r",
+    "tool_calls": [
+     {
+      "name": "get_weather",
+      "arguments": {
+       "city": "A"
+      }
+     },
+     {
+      "name": "get_weather",
+      "arguments": {
+       "city": "B"
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "  result A \n",
+    "reasoning": ""
+   },
+   {
+    "role": "tool",
+    "content": "result B",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "both done",
+    "reasoning": "r2"
+   },
+   {
+    "role": "user",
+    "content": "thanks",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_weather",
+     "description": "Get the current weather for a city.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "city": {
+        "type": "string",
+        "description": "City name"
+       },
+       "unit": {
+        "type": "string",
+        "enum": [
+         "celsius",
+         "fahrenheit"
+        ]
+       }
+      },
+      "required": [
+       "city"
+      ]
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Get the current weather for a city.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"City name\"}, \"unit\": {\"type\": \"string\", \"enum\": [\"celsius\", \"fahrenheit\"]}}, \"required\": [\"city\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\ngo<|im_end|>\n<|im_start|>assistant\n<think>\nr\n</think>\n\n<tool_call>\n<function=get_weather>\n<parameter=city>\nA\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=get_weather>\n<parameter=city>\nB\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nresult A\n</tool_response>\n<tool_response>\nresult B\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\nr2\n</think>\n\nboth done<|im_end|>\n<|im_start|>user\nthanks<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "tool result then a new user turn",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "reasoning": "r1",
+    "tool_calls": [
+     {
+      "name": "bash",
+      "arguments": {
+       "command": "ls"
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "file1\nfile2",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "two files",
+    "reasoning": "r2"
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "bash",
+     "description": "Run a shell command.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "command": {
+        "type": "string"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"bash\", \"description\": \"Run a shell command.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"command\": {\"type\": \"string\"}}, \"required\": []}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\n<think>\nr1\n</think>\n\n<tool_call>\n<function=bash>\n<parameter=command>\nls\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nfile1\nfile2\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\nr2\n</think>\n\ntwo files<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "preserve_thinking false: the tool-call turn before the last query loses its thinking",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "reasoning": "r1",
+    "tool_calls": [
+     {
+      "name": "bash",
+      "arguments": {
+       "command": "ls"
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "x",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning": "r2"
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": false,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "bash",
+     "description": "Run a shell command.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "command": {
+        "type": "string"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"bash\", \"description\": \"Run a shell command.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"command\": {\"type\": \"string\"}}, \"required\": []}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\n<tool_call>\n<function=bash>\n<parameter=command>\nls\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nx\n</tool_response><|im_end|>\n<|im_start|>assistant\na1<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "preserve_thinking false: the tool-call turn after the last query keeps its thinking",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q1",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "a0",
+    "reasoning": "r0"
+   },
+   {
+    "role": "user",
+    "content": "q2",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "reasoning": "r1",
+    "tool_calls": [
+     {
+      "name": "bash",
+      "arguments": {
+       "command": "ls"
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "x",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": false,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "bash",
+     "description": "Run a shell command.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "command": {
+        "type": "string"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"bash\", \"description\": \"Run a shell command.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"command\": {\"type\": \"string\"}}, \"required\": []}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nq1<|im_end|>\n<|im_start|>assistant\na0<|im_end|>\n<|im_start|>user\nq2<|im_end|>\n<|im_start|>assistant\n<think>\nr1\n</think>\n\n<tool_call>\n<function=bash>\n<parameter=command>\nls\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nx\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a tool-call history without a tools list (the template does not need one)",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "reasoning": "r",
+    "tool_calls": [
+     {
+      "name": "bash",
+      "arguments": {
+       "command": "ls"
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "x",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nq<|im_end|>\n<|im_start|>assistant\n<think>\nr\n</think>\n\n<tool_call>\n<function=bash>\n<parameter=command>\nls\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nx\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a call with no arguments",
+  "msgs": [
+   {
+    "role": "user",
+    "content": "q",
+    "reasoning": ""
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "reasoning": "r",
+    "tool_calls": [
+     {
+      "name": "bash",
+      "arguments": {}
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "x",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "bash",
+     "description": "Run a shell command.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "command": {
+        "type": "string"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"bash\", \"description\": \"Run a shell command.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"command\": {\"type\": \"string\"}}, \"required\": []}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nq<|im_end|>\n<|im_start|>assistant\n<think>\nr\n</think>\n\n<tool_call>\n<function=bash>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nx\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a tool message right after the system turn",
+  "msgs": [
+   {
+    "role": "system",
+    "content": "sys",
+    "reasoning": ""
+   },
+   {
+    "role": "tool",
+    "content": "orphan",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "q",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\nsys<|im_end|>\n<|im_start|>user\n<tool_response>\norphan\n</tool_response><|im_end|>\n<|im_start|>user\nq<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a tool message first: no user opener (the template's previtem is undefined)",
+  "msgs": [
+   {
+    "role": "tool",
+    "content": "orphan",
+    "reasoning": ""
+   },
+   {
+    "role": "user",
+    "content": "q",
+    "reasoning": ""
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n\n<tool_response>\norphan\n</tool_response><|im_end|>\n<|im_start|>user\nq<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "picture after text",
+  "http_only": true,
+  "openai_messages": [
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "text",
+      "text": "What is in this picture?"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     }
+    ]
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nWhat is in this picture?<|vision_start|><|image_pad|><|vision_end|><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "picture before text",
+  "http_only": true,
+  "openai_messages": [
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     },
+     {
+      "type": "text",
+      "text": "Describe it."
+     }
+    ]
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe it.<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "two pictures with text around and between them, one message",
+  "http_only": true,
+  "openai_messages": [
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "text",
+      "text": "a"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     },
+     {
+      "type": "text",
+      "text": "b"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     },
+     {
+      "type": "text",
+      "text": "c"
+     }
+    ]
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\na<|vision_start|><|image_pad|><|vision_end|>b<|vision_start|><|image_pad|><|vision_end|>c<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "pictures in two turns of one chat",
+  "http_only": true,
+  "openai_messages": [
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     },
+     {
+      "type": "text",
+      "text": "q1"
+     }
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": "a1",
+    "reasoning_content": "r1"
+   },
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "text",
+      "text": "q2"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     }
+    ]
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>q1<|im_end|>\n<|im_start|>assistant\n<think>\nr1\n</think>\n\na1<|im_end|>\n<|im_start|>user\nq2<|vision_start|><|image_pad|><|vision_end|><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "system + picture, thinking off",
+  "http_only": true,
+  "openai_messages": [
+   {
+    "role": "system",
+    "content": "sys"
+   },
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "text",
+      "text": "look"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     }
+    ]
+   }
+  ],
+  "thinking": false,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nsys<|im_end|>\n<|im_start|>user\nlook<|vision_start|><|image_pad|><|vision_end|><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "picture, effort medium",
+  "http_only": true,
+  "openai_messages": [
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "text",
+      "text": "look"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     }
+    ]
+   }
+  ],
+  "thinking": true,
+  "effort": "medium",
+  "preserve": true,
+  "expect": "<|im_start|>user\nlook<|vision_start|><|image_pad|><|vision_end|><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a picture in a tool result",
+  "http_only": true,
+  "openai_messages": [
+   {
+    "role": "user",
+    "content": "q"
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+     {
+      "id": "call_0",
+      "type": "function",
+      "function": {
+       "name": "bash",
+       "arguments": {
+        "command": "ls"
+       }
+      }
+     }
+    ],
+    "reasoning_content": "r"
+   },
+   {
+    "role": "tool",
+    "tool_call_id": "call_0",
+    "content": [
+     {
+      "type": "text",
+      "text": "screenshot:"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     }
+    ]
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "bash",
+     "description": "Run a shell command.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "command": {
+        "type": "string"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"bash\", \"description\": \"Run a shell command.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"command\": {\"type\": \"string\"}}, \"required\": []}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nq<|im_end|>\n<|im_start|>assistant\n<think>\nr\n</think>\n\n<tool_call>\n<function=bash>\n<parameter=command>\nls\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nscreenshot:<|vision_start|><|image_pad|><|vision_end|>\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "a text-only parts list renders like a string",
+  "http_only": true,
+  "openai_messages": [
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "text",
+      "text": "one "
+     },
+     {
+      "type": "text",
+      "text": "two"
+     }
+    ]
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\none two<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "error: a picture in the system message",
+  "http_only": true,
+  "openai_messages": [
+   {
+    "role": "system",
+    "content": [
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "content": "hi"
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "error": "System message cannot contain images."
+ },
+ {
+  "name": "error: a picture in a developer message",
+  "http_only": true,
+  "openai_messages": [
+   {
+    "role": "developer",
+    "content": [
+     {
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/png;base64,R1JJRCAxeDE="
+      }
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "content": "hi"
+   }
+  ],
+  "thinking": true,
+  "effort": "",
+  "preserve": true,
+  "error": "System message cannot contain images."
+ }
+]

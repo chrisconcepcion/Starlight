@@ -1,0 +1,1045 @@
+#include "targets/qwen3_6/impl/frontend/chat_template.h"
+
+#include "targets/qwen3_6/impl/frontend/digest.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cstdio>
+#include <fstream>
+#include <cstdlib>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <tuple>
+
+namespace starlight::targets::qwen3_6::frontend_internal {
+namespace {
+
+using OrderedJson = nlohmann::ordered_json;
+
+constexpr Sha256Digest kThinkingToggleTemplateDigest{
+    0xe8, 0x4f, 0x32, 0xa2, 0x3f, 0xdd, 0xa2, 0x76, 0x89, 0xf8, 0x68, 0xaa, 0x4a, 0x1a, 0x56, 0x21,
+    0xf4, 0x11, 0x33, 0xe5, 0x1a, 0x48, 0xd7, 0xf3, 0xef, 0xcb, 0xea, 0x28, 0x39, 0x57, 0x42, 0x59,
+};
+
+constexpr Sha256Digest kReasoningEffortTemplateDigest{
+    0xc3, 0xcf, 0x9e, 0x34, 0xab, 0xf4, 0xf9, 0xe3, 0x6c, 0x2d, 0x72, 0x16, 0x5a, 0xa9, 0xc1, 0x32,
+    0xd3, 0xe2, 0xa7, 0x25, 0xb6, 0xc2, 0x58, 0x6a, 0xaa, 0x3a, 0x8a, 0xf9, 0xd7, 0xa8, 0x10, 0x41,
+};
+
+constexpr Sha256Digest kFroggericV22TemplateDigest{
+    0x39, 0x8e, 0xdf, 0x5b, 0x5b, 0xb8, 0x02, 0xfb, 0x6b, 0x9c, 0x9a, 0x8d, 0xba, 0x67, 0x0d, 0x09,
+    0xf2, 0xaa, 0xee, 0xf6, 0xfd, 0xca, 0xa0, 0xb2, 0xca, 0x30, 0x72, 0x65, 0xf5, 0x9f, 0x78, 0xdc,
+};
+
+constexpr std::string_view kLowReasoningInstructions =
+    "Reasoning effort is set to low. Keep your thinking brief and focused, moving directly to "
+    "the conclusion without unnecessary elaboration.";
+
+constexpr std::string_view kXHighReasoningInstructions =
+    "Reasoning effort is set to xhigh. Please think carefully through the task, validate key "
+    "assumptions, consider plausible alternatives, and prioritize correctness, consistency, and "
+    "clarity in the final answer.";
+
+bool is_instruction_role(ChatRole role) noexcept {
+    return role == ChatRole::System || role == ChatRole::Developer;
+}
+
+void validate_instruction_message(const ChatMessage& message) {
+    if (message.has_media()) {
+        throw std::invalid_argument(
+            "system and developer messages cannot contain images or videos");
+    }
+    if (!message.reasoning_content.empty() || !message.tool_calls.empty() ||
+        !message.tool_call_id.empty()) {
+        throw std::invalid_argument("system and developer messages may contain only text content");
+    }
+}
+
+void append_literal_span(std::vector<ByteSpan>& spans, ByteSpan span) {
+    if (span.begin == span.end) { return; }
+    if (!spans.empty() && spans.back().end == span.begin) {
+        spans.back().end = span.end;
+        return;
+    }
+    if (!spans.empty() && spans.back().end > span.begin) {
+        throw std::logic_error("rendered literal byte spans overlap");
+    }
+    spans.push_back(span);
+}
+
+class RenderBuilder {
+public:
+    void append_template(std::string_view text) { fragment_.text += text; }
+
+    void append_literal(std::string_view text) {
+        const std::size_t begin = fragment_.text.size();
+        fragment_.text += text;
+        append_literal_span(fragment_.literal_spans, ByteSpan{begin, fragment_.text.size()});
+    }
+
+    void append_media_placeholder(std::string_view text, Modality modality,
+                                  std::size_t item_index) {
+        const std::size_t begin = fragment_.text.size();
+        fragment_.text += text;
+        fragment_.media_placeholders.push_back(MediaPlaceholderByteSpec{
+            .bytes      = ByteSpan{begin, fragment_.text.size()},
+            .modality   = modality,
+            .item_index = item_index,
+        });
+    }
+
+    void append(RenderedFragment fragment) {
+        const std::size_t offset = fragment_.text.size();
+        fragment_.text += fragment.text;
+        for (const ByteSpan span : fragment.literal_spans) {
+            append_literal_span(fragment_.literal_spans,
+                                ByteSpan{offset + span.begin, offset + span.end});
+        }
+        for (MediaPlaceholderByteSpec placeholder : fragment.media_placeholders) {
+            placeholder.bytes.begin += offset;
+            placeholder.bytes.end += offset;
+            fragment_.media_placeholders.push_back(placeholder);
+        }
+    }
+
+    [[nodiscard]] std::size_t size() const noexcept { return fragment_.text.size(); }
+
+    [[nodiscard]] RenderedFragment release() && { return std::move(fragment_); }
+
+private:
+    RenderedFragment fragment_;
+};
+
+RenderedFragment literal_fragment(std::string text) {
+    RenderBuilder builder;
+    builder.append_literal(text);
+    return std::move(builder).release();
+}
+
+std::pair<std::size_t, std::size_t> trim_ascii_whitespace_bounds(std::string_view text) {
+    std::size_t begin = 0;
+    while (begin < text.size() && std::isspace(static_cast<unsigned char>(text[begin])) != 0) {
+        ++begin;
+    }
+
+    std::size_t end = text.size();
+    while (end > begin && std::isspace(static_cast<unsigned char>(text[end - 1])) != 0) { --end; }
+    return {begin, end};
+}
+
+RenderedFragment slice_fragment(const RenderedFragment& source, std::size_t begin,
+                                std::size_t end) {
+    if (begin > end || end > source.text.size()) {
+        throw std::logic_error("rendered fragment slice is out of range");
+    }
+    RenderedFragment result;
+    result.text = source.text.substr(begin, end - begin);
+    for (const ByteSpan span : source.literal_spans) {
+        const std::size_t clipped_begin = std::max(span.begin, begin);
+        const std::size_t clipped_end   = std::min(span.end, end);
+        if (clipped_begin < clipped_end) {
+            append_literal_span(result.literal_spans,
+                                ByteSpan{clipped_begin - begin, clipped_end - begin});
+        }
+    }
+    for (MediaPlaceholderByteSpec placeholder : source.media_placeholders) {
+        if (placeholder.bytes.end <= begin || placeholder.bytes.begin >= end) { continue; }
+        if (placeholder.bytes.begin < begin || placeholder.bytes.end > end) {
+            throw std::logic_error("rendered fragment slice intersects a media placeholder");
+        }
+        placeholder.bytes.begin -= begin;
+        placeholder.bytes.end -= begin;
+        result.media_placeholders.push_back(placeholder);
+    }
+    return result;
+}
+
+RenderedFragment trim_ascii_whitespace(const RenderedFragment& fragment) {
+    const auto [begin, end] = trim_ascii_whitespace_bounds(fragment.text);
+    return slice_fragment(fragment, begin, end);
+}
+
+bool starts_with(const std::string& text, std::string_view prefix) {
+    return text.size() >= prefix.size() && text.compare(0, prefix.size(), prefix) == 0;
+}
+
+bool ends_with(const std::string& text, std::string_view suffix) {
+    return text.size() >= suffix.size() &&
+           text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+long last_real_user_query(const std::vector<ChatMessage>& messages) {
+    long trailing_tool_query = -1;
+    for (long i = static_cast<long>(messages.size()) - 1; i >= 0; --i) {
+        const ChatMessage& message = messages[static_cast<std::size_t>(i)];
+        if (message.role == ChatRole::Tool && trailing_tool_query < 0) { trailing_tool_query = i; }
+        if (message.role != ChatRole::User) { continue; }
+        const RenderedFragment content = trim_ascii_whitespace(message.rendered_content());
+        if (!(starts_with(content.text, "<tool_response>") &&
+              ends_with(content.text, "</tool_response>"))) {
+            return i;
+        }
+    }
+    if (trailing_tool_query >= 0) { return trailing_tool_query; }
+    throw std::invalid_argument("no user query found in chat messages");
+}
+
+struct ThinkParts {
+    RenderedFragment reasoning;
+    RenderedFragment content;
+};
+
+ThinkParts derive_think_parts(const RenderedFragment& content) {
+    ThinkParts parts;
+    const std::size_t first_close = content.text.find("</think>");
+    if (first_close == std::string::npos) {
+        parts.content = content;
+        return parts;
+    }
+    std::size_t before_end = first_close;
+    while (before_end > 0 && content.text[before_end - 1] == '\n') { --before_end; }
+    const std::size_t last_open = content.text.substr(0, before_end).rfind("<think>");
+    std::size_t reasoning_begin =
+        last_open == std::string::npos ? 0 : last_open + std::string("<think>").size();
+    while (reasoning_begin < before_end && content.text[reasoning_begin] == '\n') {
+        ++reasoning_begin;
+    }
+    parts.reasoning = slice_fragment(content, reasoning_begin, before_end);
+    const std::size_t last_close = content.text.rfind("</think>");
+    std::size_t content_begin    = last_close + std::string("</think>").size();
+    while (content_begin < content.text.size() && content.text[content_begin] == '\n') {
+        ++content_begin;
+    }
+    parts.content = slice_fragment(content, content_begin, content.text.size());
+    return parts;
+}
+
+ThinkParts derive_think_parts_froggeric(const RenderedFragment& content) {
+    static constexpr std::array<std::string_view, 6> kClosers = {
+        "</think>", "</thinking>", "\n</think>", "\n</thinking>", "\n</ think>", "\n</think >",
+    };
+    const std::string& text = content.text;
+    std::string_view closer;
+    if (starts_with(text, "</think>")) {
+        closer = kClosers[0];
+    } else if (starts_with(text, "</thinking>")) {
+        closer = kClosers[1];
+    } else {
+        for (std::size_t k = 2; k < kClosers.size(); ++k) {
+            if (text.find(kClosers[k]) != std::string::npos) { closer = kClosers[k]; break; }
+        }
+    }
+    ThinkParts parts;
+    if (closer.empty()) {
+        parts.content = content;
+        return parts;
+    }
+    const std::size_t first_close = text.find(closer);
+    std::size_t before_end = first_close;
+    while (before_end > 0 && text[before_end - 1] == '\n') { --before_end; }
+    const std::string_view opener =
+        closer.find("thinking") != std::string_view::npos ? "<thinking>" : "<think>";
+    const std::size_t last_open = text.substr(0, before_end).rfind(opener);
+    std::size_t reasoning_begin =
+        last_open == std::string::npos ? 0 : last_open + opener.size();
+    while (reasoning_begin < before_end && text[reasoning_begin] == '\n') { ++reasoning_begin; }
+    parts.reasoning = slice_fragment(content, reasoning_begin, before_end);
+    const std::size_t last_close = text.rfind(closer);
+    std::size_t content_begin    = last_close + closer.size();
+    while (content_begin < text.size() && text[content_begin] == '\n') { ++content_begin; }
+    parts.content = slice_fragment(content, content_begin, text.size());
+    return parts;
+}
+
+std::string ascii_lower(std::string text) {
+    for (char& ch : text) {
+        if (ch >= 'A' && ch <= 'Z') { ch = static_cast<char>(ch - 'A' + 'a'); }
+    }
+    return text;
+}
+
+bool looks_like_tool_error(const std::string& content) {
+    if (content.size() >= 500) { return false; }
+    if (content.find("$ ") != std::string::npos) { return false; }
+    const std::string lower = ascii_lower(content);
+    if (lower.find("took ") != std::string::npos) { return false; }
+    const std::string head = lower.substr(0, 80);
+    static constexpr std::array<std::string_view, 9> kMarkers = {
+        "\"error\":", "error:", "err!", "fatal:", "exception:",
+        "traceback", "command not found", "invalid syntax", "failed to",
+    };
+    for (const std::string_view marker : kMarkers) {
+        if (head.find(marker) != std::string::npos) { return true; }
+    }
+    return false;
+}
+
+constexpr std::string_view kToolErrorWarningSuffix1 =
+    "\n\n\xE2\x9A\xA0\xEF\xB8\x8F SYSTEM WARNING: The previous tool call returned an error. "
+    "Diagnose the failure and retry with completely corrected arguments.";
+
+std::string tool_error_warning_suffix_n(int failures) {
+    return "\n\n\xE2\x9A\xA0\xEF\xB8\x8F SYSTEM WARNING: " + std::to_string(failures) +
+           " consecutive tool errors detected. Your previous approach is incorrect. You MUST use "
+           "a fundamentally different approach or corrected arguments.";
+}
+
+constexpr std::string_view kToolInstructions =
+    "\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n"
+    "<tool_call>\n"
+    "<function=example_function_name>\n"
+    "<parameter=example_parameter_1>\n"
+    "value_1\n"
+    "</parameter>\n"
+    "<parameter=example_parameter_2>\n"
+    "This is the value for the second parameter\n"
+    "that can span\n"
+    "multiple lines\n"
+    "</parameter>\n"
+    "</function>\n"
+    "</tool_call>\n\n"
+    "<IMPORTANT>\n"
+    "Reminder:\n"
+    "- Function calls MUST follow the specified format: an inner <function=...></function> block "
+    "must be nested within <tool_call></tool_call> XML tags\n"
+    "- Required parameters MUST be specified\n"
+    "- You may provide optional reasoning for your function call in natural language BEFORE the "
+    "function call, but NOT after\n"
+    "- If there is no function call available, answer the question like normal with your current "
+    "knowledge and do not tell the user about function calls\n"
+    "</IMPORTANT>";
+
+constexpr std::string_view kFroggericToolInstructions =
+    "\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n"
+    "<think>\n"
+    "Brief explanation of tool call\n"
+    "</think>\n"
+    "<tool_call>\n"
+    "<function=example_function_name>\n"
+    "<parameter=example_parameter_1>\n"
+    "value_1\n"
+    "</parameter>\n"
+    "<parameter=example_parameter_2>\n"
+    "This is the value for the second parameter\n"
+    "that can span\n"
+    "multiple lines\n"
+    "</parameter>\n"
+    "</function>\n"
+    "</tool_call>\n\n"
+    "<IMPORTANT>\n"
+    "Reminder:\n"
+    "- You can use the <think></think> block to plan your next tool call OR to synthesize data and "
+    "formulate your final response to the user.\n"
+    "- ALL explanation and reasoning MUST be placed strictly inside the <think></think> block.\n"
+    "- Function calls MUST follow the specified format: an inner <function=...></function> block "
+    "must be nested within <tool_call></tool_call> XML tags\n"
+    "- If you choose to call a tool, you MUST output the <tool_call> block IMMEDIATELY after "
+    "thinking, with NO conversational text before it.\n"
+    "- Never end a turn with a statement of intent (e.g. \"Let me check X\"). Either execute it "
+    "now with a tool call, or state explicitly that the task is complete.\n"
+    "- The <tool_call> and <function> tags MUST be at the very beginning of a new line, with NO "
+    "spaces or indentation before them.\n"
+    "- To call multiple functions, output a separate, completely closed <tool_call></tool_call> "
+    "block for EACH function. Do NOT nest <tool_call> blocks.\n"
+    "- If you have all necessary data, provide your final answer directly to the user without any "
+    "tool call.\n"
+    "</IMPORTANT>";
+
+std::string tojson_text(const OrderedJson& value) {
+    if (value.is_array()) {
+        std::string rendered = "[";
+        for (std::size_t index = 0; index < value.size(); ++index) {
+            if (index != 0) { rendered += ", "; }
+            rendered += tojson_text(value[index]);
+        }
+        rendered += "]";
+        return rendered;
+    }
+    if (value.is_object()) {
+        std::string rendered = "{";
+        std::size_t index    = 0;
+        for (auto it = value.begin(); it != value.end(); ++it, ++index) {
+            if (index != 0) { rendered += ", "; }
+            rendered += OrderedJson(it.key()).dump();
+            rendered += ": ";
+            rendered += tojson_text(it.value());
+        }
+        rendered += "}";
+        return rendered;
+    }
+    return value.dump();
+}
+
+std::string parameter_text(const OrderedJson& value) {
+    if (value.is_string()) { return value.get<std::string>(); }
+    return tojson_text(value);
+}
+
+RenderedFragment render_tool_call(const ToolCall& call, bool allow_empty_arguments,
+                                          bool raw_string_fallback = false) {
+    RenderBuilder rendered;
+    if (allow_empty_arguments && call.arguments_json.empty()) {
+        rendered.append_template("<tool_call>\n<function=");
+        rendered.append_literal(call.name);
+        rendered.append_template(">\n</function>\n</tool_call>");
+        return std::move(rendered).release();
+    }
+    OrderedJson args;
+    if (raw_string_fallback &&
+        (!OrderedJson::accept(call.arguments_json) ||
+         !(args = OrderedJson::parse(call.arguments_json)).is_object())) {
+        rendered.append_template("<tool_call>\n<function=");
+        rendered.append_literal(call.name);
+        rendered.append_template(">\n");
+        rendered.append_literal(call.arguments_json);
+        rendered.append_template("</function>\n</tool_call>");
+        return std::move(rendered).release();
+    }
+    if (!raw_string_fallback) { args = OrderedJson::parse(call.arguments_json); }
+    if (!args.is_object()) {
+        throw std::invalid_argument("tool call arguments must be a JSON object");
+    }
+
+    rendered.append_template("<tool_call>\n<function=");
+    rendered.append_literal(call.name);
+    rendered.append_template(">\n");
+    for (auto it = args.begin(); it != args.end(); ++it) {
+        rendered.append_template("<parameter=");
+        rendered.append_literal(it.key());
+        rendered.append_template(">\n");
+        rendered.append_literal(parameter_text(it.value()));
+        rendered.append_template("\n</parameter>\n");
+    }
+    rendered.append_template("</function>\n</tool_call>");
+    return std::move(rendered).release();
+}
+
+struct RenderedToolsSystemBlock {
+    RenderedFragment fragment;
+    std::vector<std::size_t> tool_boundaries;
+    std::optional<std::size_t> instruction_begin;
+};
+
+RenderedToolsSystemBlock render_tools_system_block(const std::vector<std::string>& tool_jsons,
+                                                   const RenderedFragment& leading_instruction,
+                                                   std::string_view reasoning_instructions,
+                                                   bool froggeric) {
+    RenderedToolsSystemBlock out;
+    RenderBuilder rendered;
+    out.tool_boundaries.reserve(tool_jsons.size());
+    rendered.append_template("<|im_start|>system\n");
+    if (!reasoning_instructions.empty()) {
+        rendered.append_template(reasoning_instructions);
+        rendered.append_template("\n\n");
+    }
+    rendered.append_template("# Tools\n\nYou have access to the following functions:\n\n<tools>");
+    for (const std::string& tool : tool_jsons) {
+        rendered.append_template("\n");
+        rendered.append_literal(tojson_text(OrderedJson::parse(tool)));
+        out.tool_boundaries.push_back(rendered.size());
+    }
+    rendered.append_template("\n</tools>");
+    rendered.append_template(froggeric ? kFroggericToolInstructions : kToolInstructions);
+    if (!leading_instruction.text.empty()) {
+        rendered.append_template("\n\n");
+        out.instruction_begin = rendered.size();
+        rendered.append(leading_instruction);
+    }
+    rendered.append_template("<|im_end|>\n");
+    out.fragment = std::move(rendered).release();
+    return out;
+}
+
+std::string_view resolve_reasoning_instructions(ChatTemplateSemantics semantics,
+                                                const ChatRenderOptions& options) {
+    if (semantics == ChatTemplateSemantics::ThinkingToggle) {
+        if (options.reasoning_effort) {
+            throw std::invalid_argument("loaded chat template does not support reasoning effort");
+        }
+        return {};
+    }
+    if (!options.enable_thinking) {
+        if (!options.keep_reasoning_instructions) {
+            if (options.reasoning_effort) {
+                throw std::invalid_argument(
+                    "reasoning effort cannot be combined with disabled thinking");
+            }
+            return {};
+        }
+    }
+
+    switch (options.reasoning_effort.value_or(ReasoningEffort::XHigh)) {
+    case ReasoningEffort::Low:
+        return kLowReasoningInstructions;
+    case ReasoningEffort::Medium:
+        return {};
+    case ReasoningEffort::XHigh:
+        return kXHighReasoningInstructions;
+    }
+    throw std::invalid_argument("invalid reasoning effort");
+}
+
+}
+
+bool ChatMessage::has_media() const noexcept {
+    for (const ChatPart& part : parts) {
+        if (part.kind != ChatPartKind::Text) { return true; }
+    }
+    return false;
+}
+
+RenderedFragment ChatMessage::rendered_content(bool add_vision_id, int* image_count,
+                                               int* video_count, std::size_t* media_count,
+                                               std::vector<std::size_t>* part_boundaries) const {
+    int local_images        = 0;
+    int local_videos        = 0;
+    std::size_t local_media = 0;
+    int& images             = image_count == nullptr ? local_images : *image_count;
+    int& videos             = video_count == nullptr ? local_videos : *video_count;
+    std::size_t& media      = media_count == nullptr ? local_media : *media_count;
+    RenderBuilder out;
+    if (part_boundaries != nullptr) {
+        part_boundaries->clear();
+        part_boundaries->reserve(parts.size());
+    }
+    for (const ChatPart& part : parts) {
+        switch (part.kind) {
+        case ChatPartKind::Text:
+            out.append_literal(part.text);
+            break;
+        case ChatPartKind::Image:
+            ++images;
+            if (add_vision_id) { out.append_template("Picture " + std::to_string(images) + ": "); }
+            out.append_template("<|vision_start|>");
+            out.append_media_placeholder("<|image_pad|>", Modality::Image, media++);
+            out.append_template("<|vision_end|>");
+            break;
+        case ChatPartKind::Video:
+            ++videos;
+            if (add_vision_id) { out.append_template("Video " + std::to_string(videos) + ": "); }
+            out.append_template("<|vision_start|>");
+            out.append_media_placeholder("<|video_pad|>", Modality::Video, media++);
+            out.append_template("<|vision_end|>");
+            break;
+        }
+        if (part_boundaries != nullptr) { part_boundaries->push_back(out.size()); }
+    }
+    return std::move(out).release();
+}
+
+ChatTemplateSemantics semantics_from_name(std::string_view semantics_name) {
+    if (semantics_name == "froggeric") { return ChatTemplateSemantics::FroggericV22; }
+    if (semantics_name == "thinking-toggle") { return ChatTemplateSemantics::ThinkingToggle; }
+    if (semantics_name == "reasoning-effort") { return ChatTemplateSemantics::ReasoningEffort; }
+    throw std::invalid_argument(
+        "registry entry semantics '" + std::string(semantics_name) +
+        "' is not a pinned semantics (admit only froggeric, thinking-toggle, or "
+        "reasoning-effort; generic/auto are not registry-admissible — an unpinned admission "
+        "would remove the lock this registry exists to keep)");
+}
+
+std::vector<RegisteredChatTemplate>& chat_template_registry() {
+    static std::vector<RegisteredChatTemplate> registry;
+    return registry;
+}
+
+RegisteredChatTemplate validate_chat_template_registry_entry(RegisteredChatTemplate entry) {
+    auto loud = [&](const std::string& why) {
+        throw std::invalid_argument("chat-template registry entry '" + entry.name + "' (sha256 " +
+                                    entry.sha256_hex + "): " + why);
+    };
+    if (entry.name.empty()) { loud("empty name"); }
+    if (entry.sha256_hex.size() != 64) { loud("sha256 must be exactly 64 hex chars"); }
+    for (const char c : entry.sha256_hex) {
+        const bool hex_ok =
+            (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+        if (!hex_ok) { loud("sha256 contains a non-hex character"); }
+    }
+    for (char& c : entry.sha256_hex) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    (void)semantics_from_name(entry.semantics);
+    return entry;
+}
+
+void register_chat_template_sha256(RegisteredChatTemplate entry) {
+    entry = validate_chat_template_registry_entry(std::move(entry));
+    auto& reg = chat_template_registry();
+    for (const RegisteredChatTemplate& existing : reg) {
+        if (existing.sha256_hex == entry.sha256_hex) {
+            if (existing.semantics == entry.semantics && existing.name == entry.name &&
+                existing.source_path == entry.source_path) {
+                return;
+            }
+            throw std::invalid_argument("chat-template registry entry '" + entry.name +
+                                        "' (sha256 " + entry.sha256_hex +
+                                        "): sha256 already admitted with different "
+                                        "semantics/name/path");
+        }
+    }
+    reg.push_back(entry);
+}
+
+const std::vector<RegisteredChatTemplate>& chat_template_registry_entries() {
+    return chat_template_registry();
+}
+
+void clear_chat_template_registry() { chat_template_registry().clear(); }
+
+void load_chat_template_registry_manifest(const std::string& path) {
+    std::ifstream file(path);
+    if (!file) {
+        throw std::invalid_argument("chat-template registry manifest not readable: " + path);
+    }
+    OrderedJson parsed;
+    try {
+        parsed = OrderedJson::parse(file);
+    } catch (const std::exception& e) {
+        throw std::invalid_argument("chat-template registry manifest " + path +
+                                    " is not valid JSON: " + e.what());
+    }
+    if (!parsed.is_array()) {
+        throw std::invalid_argument("chat-template registry manifest " + path +
+                                    " must be a JSON array of entries");
+    }
+    for (std::size_t i = 0; i < parsed.size(); ++i) {
+        const OrderedJson& item = parsed[i];
+        if (!item.is_object() || !item.contains("sha256") || !item.contains("semantics") ||
+            !item.contains("name") || !item["sha256"].is_string() ||
+            !item["semantics"].is_string() || !item["name"].is_string()) {
+            throw std::invalid_argument("chat-template registry manifest " + path + " entry " +
+                                        std::to_string(i) +
+                                        ": must be an object with string fields sha256, "
+                                        "semantics, name");
+        }
+        if (item.contains("path") && !item["path"].is_string()) {
+            throw std::invalid_argument("chat-template registry manifest " + path + " entry " +
+                                        std::to_string(i) + ": path must be a string when present");
+        }
+        try {
+            register_chat_template_sha256({item["sha256"].get<std::string>(),
+                                           item["semantics"].get<std::string>(),
+                                           item["name"].get<std::string>(),
+                                           item.contains("path") ? item["path"].get<std::string>()
+                                                                 : std::string{}});
+        } catch (const std::exception& e) {
+            throw std::invalid_argument("chat-template registry manifest " + path + " entry " +
+                                        std::to_string(i) + ": " + e.what());
+        }
+    }
+}
+
+void load_chat_template_registry_from_env() {
+    if (const char* path = ::getenv("STARLIGHT_TEMPLATE_REGISTRY_MANIFEST")) {
+        if (path[0] != '\0') { load_chat_template_registry_manifest(path); }
+    }
+}
+
+CompiledChatTemplate CompiledChatTemplate::resolve(std::string_view source) {
+    const Sha256Digest digest = sha256(source);
+    if (digest == kThinkingToggleTemplateDigest) {
+        return CompiledChatTemplate(ChatTemplateSemantics::ThinkingToggle);
+    }
+    if (digest == kReasoningEffortTemplateDigest) {
+        return CompiledChatTemplate(ChatTemplateSemantics::ReasoningEffort);
+    }
+    if (digest == kFroggericV22TemplateDigest) {
+        return CompiledChatTemplate(ChatTemplateSemantics::FroggericV22);
+    }
+    const std::string hex = sha256_hex(digest);
+    for (const RegisteredChatTemplate& entry : chat_template_registry()) {
+        if (entry.sha256_hex == hex) {
+            return CompiledChatTemplate(semantics_from_name(entry.semantics));
+        }
+    }
+    throw std::invalid_argument("unsupported frontend/chat_template.jinja (sha256 " + hex + ")");
+}
+
+CompiledChatTemplate CompiledChatTemplate::resolve_with_semantics(
+    std::string_view source, std::string_view semantics_name) {
+    if (semantics_name == "froggeric") {
+        return CompiledChatTemplate(ChatTemplateSemantics::FroggericV22);
+    }
+    if (semantics_name == "thinking-toggle") {
+        return CompiledChatTemplate(ChatTemplateSemantics::ThinkingToggle);
+    }
+    if (semantics_name == "reasoning-effort") {
+        return CompiledChatTemplate(ChatTemplateSemantics::ReasoningEffort);
+    }
+    if (semantics_name == "auto") {
+        return resolve(source);
+    }
+    if (semantics_name == "generic") {
+        return CompiledChatTemplate(ChatTemplateSemantics::ThinkingToggle);
+    }
+    throw std::invalid_argument("unknown --chat-template-semantics '" + std::string(semantics_name) +
+                                "'; use auto, froggeric, thinking-toggle, reasoning-effort, or generic");
+}
+
+PromptCapabilities CompiledChatTemplate::capabilities() const noexcept {
+    PromptCapabilities result;
+    result.enable_thinking = true;
+    if (semantics_ == ChatTemplateSemantics::ReasoningEffort ||
+        semantics_ == ChatTemplateSemantics::FroggericV22) {
+        result.reasoning_effort.low            = true;
+        result.reasoning_effort.medium         = true;
+        result.reasoning_effort.xhigh          = true;
+        result.reasoning_effort.default_effort = ReasoningEffort::XHigh;
+    }
+    return result;
+}
+
+RenderedChat CompiledChatTemplate::render(const std::vector<ChatMessage>& messages,
+                                          ChatRenderOptions options) const {
+    if (messages.empty()) { throw std::invalid_argument("chat messages must not be empty"); }
+
+    const bool continue_final_assistant =
+        options.continuation == PromptContinuationMode::ContinueFinalAssistant;
+    std::fprintf(stderr,
+                 "[CONTINUATION mode=%d cfa=%d msgs=%zu add_gen=%d think=%d preserve=%d]\n",
+                 (int)options.continuation, (int)continue_final_assistant, messages.size(),
+                 (int)options.add_generation_prompt, (int)options.enable_thinking,
+                 options.preserve_thinking ? (int)*options.preserve_thinking : -1);
+    bool continue_thinking = false;
+    if (continue_final_assistant) {
+        const ChatMessage& final = messages.back();
+        if (final.role != ChatRole::Assistant) {
+            throw std::invalid_argument("assistant continuation requires a final assistant message");
+        }
+        if (!final.tool_calls.empty()) {
+            throw std::invalid_argument(
+                "assistant continuation cannot go on from a message with tool calls");
+        }
+        if (final.has_media()) {
+            throw std::invalid_argument(
+                "assistant continuation requires a final text-only assistant message");
+        }
+        if (options.enable_thinking) {
+            if (final.reasoning_content.empty()) {
+                throw std::invalid_argument("assistant continuation cannot start in thinking mode");
+            }
+            for (const ChatPart& part : final.parts) {
+                if (!part.text.empty()) {
+                    throw std::invalid_argument(
+                        "assistant continuation in thinking mode requires a final message with "
+                        "thoughts and no text");
+                }
+            }
+            continue_thinking = true;
+        } else if (final.parts.empty() || !final.reasoning_content.empty()) {
+            throw std::invalid_argument(
+                "assistant continuation requires a final text-only assistant message");
+        }
+    }
+
+    const bool effort_template = semantics_ == ChatTemplateSemantics::ReasoningEffort;
+    const bool froggeric       = semantics_ == ChatTemplateSemantics::FroggericV22;
+    const bool effort_like     = effort_template || froggeric;
+    const std::string_view reasoning_instructions =
+        resolve_reasoning_instructions(semantics_, options);
+
+    std::size_t message_begin = 0;
+    RenderedFragment leading_instruction_raw;
+    RenderedFragment leading_instruction;
+    std::size_t leading_trim_begin = 0;
+    std::size_t leading_trim_end   = 0;
+    if (is_instruction_role(messages[0].role)) {
+        validate_instruction_message(messages[0]);
+        leading_instruction_raw = messages[0].rendered_content();
+        std::tie(leading_trim_begin, leading_trim_end) =
+            trim_ascii_whitespace_bounds(leading_instruction_raw.text);
+        leading_instruction =
+            slice_fragment(leading_instruction_raw, leading_trim_begin, leading_trim_end);
+        message_begin = 1;
+    }
+
+    RenderBuilder rendered;
+    std::vector<std::size_t> tool_boundaries;
+    std::optional<std::size_t> instruction_begin;
+    const bool has_tools = !options.tool_jsons.empty();
+    if (has_tools) {
+        RenderedToolsSystemBlock preamble = render_tools_system_block(
+            options.tool_jsons, leading_instruction, reasoning_instructions, froggeric);
+        rendered.append(std::move(preamble.fragment));
+        tool_boundaries   = std::move(preamble.tool_boundaries);
+        instruction_begin = preamble.instruction_begin;
+    } else if (message_begin == 1) {
+        if (!effort_like || !leading_instruction.text.empty() ||
+            !reasoning_instructions.empty()) {
+            rendered.append_template("<|im_start|>system\n");
+            if (!reasoning_instructions.empty()) {
+                rendered.append_template(reasoning_instructions);
+                if (!leading_instruction.text.empty()) { rendered.append_template("\n\n"); }
+            }
+            if (!leading_instruction.text.empty()) { instruction_begin = rendered.size(); }
+            rendered.append(leading_instruction);
+            rendered.append_template("<|im_end|>\n");
+        }
+    } else if (!reasoning_instructions.empty()) {
+        rendered.append_template("<|im_start|>system\n");
+        rendered.append_template(reasoning_instructions);
+        rendered.append_template("<|im_end|>\n");
+    }
+
+    std::vector<std::optional<std::size_t>> message_boundaries(messages.size() + 1U);
+    std::vector<std::optional<std::size_t>> cache_boundaries(options.cache_markers.size());
+    if (message_begin == 0) {
+        message_boundaries[0] = rendered.size();
+    } else {
+        message_boundaries[1] = rendered.size();
+    }
+
+    long last_query_index = 0;
+    if (froggeric) {
+        try {
+            last_query_index = last_real_user_query(messages);
+        } catch (const std::invalid_argument&) {
+            last_query_index = static_cast<long>(messages.size()) - 1 > 50
+                                   ? static_cast<long>(messages.size()) - 1
+                                   : 0;
+        }
+    } else {
+        last_query_index = last_real_user_query(messages);
+    }
+    const bool preserve_thinking = options.preserve_thinking.value_or(effort_like);
+    int consecutive_tool_failures = 0;
+    std::optional<RewriteCheckpointByteSpec> rewrite_checkpoint;
+    std::vector<std::size_t> rewrite_execution_boundaries;
+    const auto add_rewrite_execution_boundary = [&] {
+        if (rewrite_execution_boundaries.empty() ||
+            rewrite_execution_boundaries.back() != rendered.size()) {
+            rewrite_execution_boundaries.push_back(rendered.size());
+        }
+    };
+
+    int image_count         = 0;
+    int video_count         = 0;
+    std::size_t media_count = 0;
+    for (std::size_t i = 0; i < messages.size(); ++i) {
+        const ChatMessage& message = messages[i];
+        if (i < message_begin) { continue; }
+        if (is_instruction_role(message.role)) { validate_instruction_message(message); }
+        std::vector<std::size_t> raw_part_boundaries;
+        const RenderedFragment raw_content = message.rendered_content(
+            options.add_vision_id, &image_count, &video_count, &media_count, &raw_part_boundaries);
+        const auto [content_trim_begin, content_trim_end] =
+            trim_ascii_whitespace_bounds(raw_content.text);
+        const RenderedFragment content =
+            slice_fragment(raw_content, content_trim_begin, content_trim_end);
+        const auto resolve_part_boundaries = [&](std::size_t content_begin) {
+            for (std::size_t marker_index = 0; marker_index < options.cache_markers.size();
+                 ++marker_index) {
+                const PromptCacheMarker& marker = options.cache_markers[marker_index];
+                if (marker.location != PromptCacheMarkerLocation::MessagePartBoundary ||
+                    marker.after_message_count != i + 1U || marker.after_message_part_count == 0 ||
+                    marker.after_message_part_count > raw_part_boundaries.size()) {
+                    continue;
+                }
+                const std::size_t raw = raw_part_boundaries[marker.after_message_part_count - 1U];
+                const std::size_t clamped = std::clamp(raw, content_trim_begin, content_trim_end);
+                cache_boundaries[marker_index] = content_begin + clamped - content_trim_begin;
+            }
+        };
+        if (is_instruction_role(message.role)) {
+            rendered.append_template("<|im_start|>system\n");
+            resolve_part_boundaries(rendered.size());
+            rendered.append(content);
+            rendered.append_template("<|im_end|>\n");
+            message_boundaries[i + 1U] = rendered.size();
+            continue;
+        }
+        if (message.role == ChatRole::User) {
+            rendered.append_template("<|im_start|>user\n");
+            resolve_part_boundaries(rendered.size());
+            rendered.append(content);
+            rendered.append_template("<|im_end|>\n");
+            message_boundaries[i + 1U] = rendered.size();
+            continue;
+        }
+        if (message.role == ChatRole::Tool) {
+            const bool opens_group = i == 0 || messages[i - 1].role != ChatRole::Tool;
+            const bool closes_group =
+                i + 1 == messages.size() || messages[i + 1].role != ChatRole::Tool;
+            if (froggeric) {
+                consecutive_tool_failures =
+                    looks_like_tool_error(content.text) ? consecutive_tool_failures + 1 : 0;
+            }
+            if (opens_group) { rendered.append_template("<|im_start|>user"); }
+            rendered.append_template("\n<tool_response>\n");
+            resolve_part_boundaries(rendered.size());
+            rendered.append(content);
+            if (froggeric && consecutive_tool_failures >= 2) {
+                rendered.append_template(tool_error_warning_suffix_n(consecutive_tool_failures));
+            } else if (froggeric && consecutive_tool_failures == 1) {
+                rendered.append_template(kToolErrorWarningSuffix1);
+            }
+            rendered.append_template("\n</tool_response>");
+            if (closes_group) { rendered.append_template("<|im_end|>\n"); }
+            message_boundaries[i + 1U] = rendered.size();
+            continue;
+        }
+
+        if (message.role != ChatRole::Assistant) {
+            throw std::invalid_argument("unsupported chat role value");
+        }
+
+        if (continue_final_assistant && i + 1U == messages.size()) {
+            const std::size_t generation_begin = rendered.size();
+            rewrite_checkpoint                 = RewriteCheckpointByteSpec{
+                                .kind = RewriteCheckpointKind::ResponseReplay, .offset = generation_begin};
+            std::fprintf(stderr, "[CK-ASSIGN site=continue-final offset=%zu]\n", generation_begin);
+            rendered.append_template("<|im_start|>assistant\n");
+            add_rewrite_execution_boundary();
+            if (continue_thinking) {
+                rendered.append_template("<think>\n");
+                add_rewrite_execution_boundary();
+                rendered.append(literal_fragment(message.reasoning_content));
+            } else {
+                rendered.append(content);
+            }
+            message_boundaries[i + 1U] = rendered.size();
+            continue;
+        }
+        RenderedFragment reasoning;
+        RenderedFragment body = content;
+        if (!message.reasoning_content.empty()) {
+            reasoning = literal_fragment(message.reasoning_content);
+        } else if (semantics_ == ChatTemplateSemantics::ThinkingToggle) {
+            ThinkParts parts = derive_think_parts(content);
+            reasoning        = std::move(parts.reasoning);
+            body             = std::move(parts.content);
+        } else if (froggeric) {
+            ThinkParts parts = derive_think_parts_froggeric(content);
+            reasoning        = std::move(parts.reasoning);
+            body             = std::move(parts.content);
+        }
+        reasoning = trim_ascii_whitespace(reasoning);
+
+        const bool keep_thinking =
+            froggeric ? ((preserve_thinking && !reasoning.text.empty()) ||
+                         (froggeric && !options.enable_thinking && reasoning.text.empty()))
+                      : (preserve_thinking || static_cast<long>(i) > last_query_index);
+        if (!preserve_thinking && !rewrite_checkpoint && static_cast<long>(i) > last_query_index) {
+            rewrite_checkpoint = RewriteCheckpointByteSpec{
+                .kind = RewriteCheckpointKind::TurnClosure, .offset = rendered.size()};
+        }
+        rendered.append_template("<|im_start|>assistant\n");
+        add_rewrite_execution_boundary();
+        if (keep_thinking) {
+            rendered.append_template("<think>\n");
+            add_rewrite_execution_boundary();
+            rendered.append(reasoning);
+            rendered.append_template("\n</think>\n\n");
+            add_rewrite_execution_boundary();
+        }
+        rendered.append(body);
+        if (!message.tool_calls.empty()) {
+            const bool body_has_text = !trim_ascii_whitespace(body).text.empty();
+            for (std::size_t call_index = 0; call_index < message.tool_calls.size(); ++call_index) {
+                if (call_index == 0) {
+                    if (body_has_text) { rendered.append_template("\n\n"); }
+                } else {
+                    rendered.append_template(froggeric ? "\n\n" : "\n");
+                }
+                rendered.append(render_tool_call(message.tool_calls[call_index], effort_like,
+                                             froggeric));
+            }
+        }
+        rendered.append_template("<|im_end|>\n");
+        message_boundaries[i + 1U] = rendered.size();
+    }
+
+    if (!continue_final_assistant && options.add_generation_prompt) {
+        const std::size_t generation_begin = rendered.size();
+        if (preserve_thinking) {
+            rewrite_checkpoint = RewriteCheckpointByteSpec{
+                .kind = RewriteCheckpointKind::ResponseReplay, .offset = generation_begin};
+            std::fprintf(stderr, "[CK-ASSIGN site=continue-final offset=%zu]\n", generation_begin);
+        } else if (!rewrite_checkpoint) {
+            rewrite_checkpoint = RewriteCheckpointByteSpec{
+                .kind = RewriteCheckpointKind::TurnClosure, .offset = generation_begin};
+            std::fprintf(stderr, "[CK-ASSIGN site=gen-prompt kind=TurnClosure offset=%zu]\n", generation_begin);
+        }
+        rendered.append_template("<|im_start|>assistant\n");
+        add_rewrite_execution_boundary();
+        if (options.enable_thinking) {
+            rendered.append_template("<think>\n");
+            add_rewrite_execution_boundary();
+        } else {
+            rendered.append_template("<think>\n");
+            add_rewrite_execution_boundary();
+            rendered.append_template("\n</think>\n\n");
+            add_rewrite_execution_boundary();
+        }
+    }
+    for (std::size_t index = 0; index < options.cache_markers.size(); ++index) {
+        const PromptCacheMarker marker = options.cache_markers[index];
+        switch (marker.location) {
+        case PromptCacheMarkerLocation::MessageBoundary:
+            if (marker.after_message_count < message_boundaries.size()) {
+                cache_boundaries[index] = message_boundaries[marker.after_message_count];
+            }
+            break;
+        case PromptCacheMarkerLocation::MessagePartBoundary:
+            break;
+        case PromptCacheMarkerLocation::LeadingInstructionBoundary:
+            if (message_begin == 1 && instruction_begin &&
+                marker.leading_instruction_bytes <= leading_instruction_raw.text.size()) {
+                const std::size_t clamped = std::clamp<std::size_t>(
+                    marker.leading_instruction_bytes, leading_trim_begin, leading_trim_end);
+                cache_boundaries[index] = *instruction_begin + clamped - leading_trim_begin;
+            }
+            break;
+        case PromptCacheMarkerLocation::ToolBoundary:
+            if (marker.after_tool_count != 0 && marker.after_tool_count <= tool_boundaries.size()) {
+                cache_boundaries[index] = tool_boundaries[marker.after_tool_count - 1U];
+            }
+            break;
+        }
+    }
+    constexpr long kTurnClosureParityDelta = 0;
+    long parity_delta = 0;
+    if (const char* delta = std::getenv("STARLIGHT_FORCE_CKPT_DELTA")) {
+        parity_delta = std::strtol(delta, nullptr, 10);
+    } else if (rewrite_checkpoint.has_value() &&
+               rewrite_checkpoint->kind == RewriteCheckpointKind::TurnClosure) {
+        parity_delta = kTurnClosureParityDelta;
+    }
+    if (parity_delta != 0 && rewrite_checkpoint.has_value()) {
+        rewrite_checkpoint->offset = static_cast<std::size_t>(
+            static_cast<long>(rewrite_checkpoint->offset) + parity_delta);
+    }
+    if (const char* force = std::getenv("STARLIGHT_FORCE_CKPT_OFFSET")) {
+        const std::size_t off = static_cast<std::size_t>(std::strtoul(force, nullptr, 10));
+        if (rewrite_checkpoint.has_value()) {
+            rewrite_checkpoint->offset = off;
+        } else {
+            rewrite_checkpoint = RewriteCheckpointByteSpec{
+                .kind = RewriteCheckpointKind::ResponseReplay, .offset = off};
+        }
+    }
+    if (const char* noc = std::getenv("STARLIGHT_NO_CKPT"); noc && *noc) {
+        rewrite_checkpoint = std::nullopt;
+    }
+    std::fprintf(stderr, "[CK-KNOB NO_CKPT=%s DELTA=%ld(env=%s) FORCE=%s final_offset=%s]\n",
+                std::getenv("STARLIGHT_NO_CKPT") ? "1" : "0",
+                parity_delta,
+                std::getenv("STARLIGHT_FORCE_CKPT_DELTA") ? std::getenv("STARLIGHT_FORCE_CKPT_DELTA") : "-",
+                std::getenv("STARLIGHT_FORCE_CKPT_OFFSET") ? std::getenv("STARLIGHT_FORCE_CKPT_OFFSET") : "-",
+                rewrite_checkpoint.has_value() ? std::to_string(rewrite_checkpoint->offset).c_str() : "none");
+    RenderedFragment final = std::move(rendered).release();
+    std::fprintf(stderr, "[CK-FINAL text_len=%zu]\n", final.text.size());
+    return RenderedChat{.text                         = std::move(final.text),
+                        .literal_spans                = std::move(final.literal_spans),
+                        .media_placeholders           = std::move(final.media_placeholders),
+                        .rewrite_checkpoint           = rewrite_checkpoint,
+                        .rewrite_execution_boundaries = std::move(rewrite_execution_boundaries),
+                        .message_boundaries           = std::move(message_boundaries),
+                        .cache_boundaries             = std::move(cache_boundaries)};
+}
+
+}

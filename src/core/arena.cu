@@ -1,0 +1,417 @@
+#include "core/arena.h"
+#include "core/buffer_refusal.h"
+#include "core/vram_trace.h"
+
+#include <cuda_runtime.h>
+
+#include <cstdio>
+#include <cstdlib>
+#include <link.h>
+#include <limits>
+#include <new>
+#include <stdexcept>
+#include <string>
+
+namespace starlight {
+namespace {
+
+std::string cuda_error_message(const char* prefix, cudaError_t err) {
+    return std::string(prefix) + ": " + cudaGetErrorName(err) + ": " + cudaGetErrorString(err);
+}
+
+void log_cuda_error(const char* op, cudaError_t err) noexcept {
+    if (err != cudaSuccess) {
+        std::fprintf(stderr, "CUDA cleanup failed during %s: %s: %s\n", op, cudaGetErrorName(err),
+                     cudaGetErrorString(err));
+    }
+}
+
+bool is_power_of_two(std::size_t value) { return value != 0 && (value & (value - 1)) == 0; }
+
+std::uintptr_t checked_add_uintptr(std::uintptr_t a, std::size_t b) {
+    if (b > std::numeric_limits<std::uintptr_t>::max() - a) {
+        throw std::overflow_error("arena address arithmetic overflow");
+    }
+    return a + b;
+}
+
+std::uintptr_t align_up_addr(std::uintptr_t addr, std::size_t align) {
+    const std::size_t mask         = align - 1;
+    const std::uintptr_t with_mask = checked_add_uintptr(addr, mask);
+    return with_mask & ~static_cast<std::uintptr_t>(mask);
+}
+
+void free_device(void*& ptr) noexcept {
+    if (ptr != nullptr) {
+        log_cuda_error("cudaFree", cudaFree(ptr));
+        ptr = nullptr;
+    }
+}
+
+void free_pinned(void*& ptr) noexcept {
+    if (ptr != nullptr) {
+        log_cuda_error("cudaFreeHost", cudaFreeHost(ptr));
+        ptr = nullptr;
+    }
+}
+
+}
+
+DeviceBuffer::DeviceBuffer(std::size_t size_bytes) : bytes(size_bytes) {
+    if (bytes == 0) { return; }
+
+    void* ptr             = nullptr;
+    const cudaError_t err = cudaMalloc(&ptr, bytes);
+    starlight::vram_trace_site("DeviceBuffer", bytes);
+    if (err != cudaSuccess) {
+        throw std::runtime_error(cuda_error_message("cudaMalloc failed", err));
+    }
+    p = ptr;
+}
+
+DeviceBuffer::~DeviceBuffer() { free_device(p); }
+
+DeviceBuffer::DeviceBuffer(DeviceBuffer&& other) noexcept : p(other.p), bytes(other.bytes) {
+    other.p     = nullptr;
+    other.bytes = 0;
+}
+
+DeviceBuffer& DeviceBuffer::operator=(DeviceBuffer&& other) noexcept {
+    if (this == &other) { return *this; }
+
+    free_device(p);
+    p     = other.p;
+    bytes = other.bytes;
+
+    other.p     = nullptr;
+    other.bytes = 0;
+    return *this;
+}
+
+void DeviceBuffer::fill(int byte_value) {
+    if (bytes == 0) { return; }
+    const cudaError_t err = cudaMemset(p, byte_value, bytes);
+    if (err != cudaSuccess) {
+        throw std::runtime_error(cuda_error_message("cudaMemset failed", err));
+    }
+}
+
+void DeviceBuffer::copy_from_host(const void* source, std::size_t count, std::size_t byte_offset) {
+    require_range(byte_offset, count, "host-to-device copy");
+    if (count == 0) { return; }
+    void* destination     = static_cast<std::uint8_t*>(p) + byte_offset;
+    const cudaError_t err = cudaMemcpy(destination, source, count, cudaMemcpyHostToDevice);
+    if (err != cudaSuccess) {
+        throw std::runtime_error(cuda_error_message("cudaMemcpy host-to-device failed", err));
+    }
+}
+
+void DeviceBuffer::copy_to_host(void* destination, std::size_t count,
+                                std::size_t byte_offset) const {
+    require_range(byte_offset, count, "device-to-host copy");
+    if (count == 0) { return; }
+    const void* source    = static_cast<const std::uint8_t*>(p) + byte_offset;
+    const cudaError_t err = cudaMemcpy(destination, source, count, cudaMemcpyDeviceToHost);
+    if (err != cudaSuccess) {
+        throw std::runtime_error(cuda_error_message("cudaMemcpy device-to-host failed", err));
+    }
+}
+
+void DeviceBuffer::require_range(std::size_t byte_offset, std::size_t count,
+                                 const char* operation) const {
+    if (byte_offset > bytes || count > bytes - byte_offset) {
+        throw std::out_of_range(std::string(operation) + " exceeds device buffer");
+    }
+}
+
+std::uintptr_t arena_exe_base();
+
+bool wsplan_trace_env() {
+    static const bool on = std::getenv("STARLIGHT_WSPLAN_TRACE") != nullptr;
+    return on;
+}
+
+DeviceArena::Scope::Scope(DeviceArena& arena) noexcept
+    : arena_(&arena), saved_offset_(arena.off_) {
+    if (arena.trace_enabled_) {
+        arena.trace_.push_back({ArenaTraceRecord::Kind::ScopeEnter, arena.off_,
+                                ++arena.scope_depth_, 0});
+    }
+}
+DeviceArena::Scope::~Scope() noexcept {
+    if (arena_ != nullptr && saved_offset_ <= arena_->off_) {
+        if (arena_->trace_enabled_) {
+            const std::size_t depth_at_exit = arena_->scope_depth_;
+            if (arena_->scope_depth_ > 0) { --arena_->scope_depth_; }
+            arena_->trace_.push_back({ArenaTraceRecord::Kind::ScopeExit, arena_->off_,
+                                      depth_at_exit, 0});
+        }
+        arena_->off_ = saved_offset_;
+    }
+}
+
+DeviceArena::Scope::Scope(Scope&& other) noexcept
+    : arena_(other.arena_), saved_offset_(other.saved_offset_) {
+    other.arena_ = nullptr;
+}
+
+DeviceArena::DeviceArena(std::size_t capacity_bytes) {
+    if (capacity_bytes == 0) {
+        throw std::invalid_argument("DeviceArena capacity must be nonzero");
+    }
+
+    void* ptr             = nullptr;
+    const cudaError_t err = cudaMalloc(&ptr, capacity_bytes);
+    starlight::vram_trace_site("DeviceArena.reserve", capacity_bytes);
+    if (err != cudaSuccess) {
+        throw std::runtime_error(cuda_error_message("cudaMalloc failed", err));
+    }
+
+    base_ = ptr;
+    cap_  = capacity_bytes;
+    off_  = 0;
+    trace_enabled_ = wsplan_trace_env();
+}
+
+DeviceArena::DeviceArena(DeviceSpan storage)
+    : base_(storage.data), cap_(storage.bytes), owns_(false) {
+    if (base_ == nullptr || cap_ == 0) {
+        throw std::invalid_argument("borrowed DeviceArena storage must be non-empty");
+    }
+    trace_enabled_ = wsplan_trace_env();
+}
+
+DeviceArena::~DeviceArena() {
+    if (trace_enabled_) {
+        std::fprintf(stderr, "[wsplan-trace] arena peak=%zu records=%zu exe_base=0x%lx\n", peak_,
+                     trace_.size(), arena_exe_base());
+        for (const auto& r : trace_) {
+            const char* kind = r.kind == ArenaTraceRecord::Kind::Alloc ? "ALLOC "
+                               : r.kind == ArenaTraceRecord::Kind::ScopeEnter ? "SC+   " : "SC-   ";
+            if (r.kind == ArenaTraceRecord::Kind::Alloc && r.caller_pc != 0) {
+                std::fprintf(stderr, "[wsplan-trace] %s end=%-12zu size=%-12zu site=0x%lx\n", kind,
+                             r.offset_bytes, r.size_bytes, r.caller_pc);
+            } else {
+                std::fprintf(stderr, "[wsplan-trace] %s end=%-12zu size=%-12zu\n", kind,
+                             r.offset_bytes, r.size_bytes);
+            }
+        }
+        std::fflush(stderr);
+    }
+    if (owns_) { free_device(base_); }
+}
+
+DeviceArena::DeviceArena(DeviceArena&& other) noexcept
+    : base_(other.base_), cap_(other.cap_), off_(other.off_), peak_(other.peak_),
+      owns_(other.owns_), trace_enabled_(other.trace_enabled_),
+      scope_depth_(other.scope_depth_), trace_(std::move(other.trace_)) {
+    other.base_          = nullptr;
+    other.cap_           = 0;
+    other.off_           = 0;
+    other.peak_          = 0;
+    other.owns_          = true;
+    other.trace_enabled_ = false;
+}
+
+DeviceArena& DeviceArena::operator=(DeviceArena&& other) noexcept {
+    if (this == &other) { return *this; }
+
+    if (owns_) { free_device(base_); }
+    base_ = other.base_;
+    cap_  = other.cap_;
+    off_  = other.off_;
+    peak_ = other.peak_;
+    owns_ = other.owns_;
+    trace_enabled_ = other.trace_enabled_;
+    scope_depth_   = other.scope_depth_;
+    trace_         = std::move(other.trace_);
+
+    other.base_          = nullptr;
+    other.cap_           = 0;
+    other.off_           = 0;
+    other.peak_          = 0;
+    other.owns_          = true;
+    other.trace_enabled_ = false;
+    return *this;
+}
+
+namespace {
+int record_exe_base(struct dl_phdr_info* info, size_t, void* out) {
+    if (info->dlpi_name != nullptr && info->dlpi_name[0] == '\0') {
+        *static_cast<std::uintptr_t*>(out) = static_cast<std::uintptr_t>(info->dlpi_addr);
+        return 1;
+    }
+    return 0;
+}
+}
+
+std::uintptr_t arena_exe_base() {
+    static const std::uintptr_t base = [] {
+        std::uintptr_t b = 0;
+        dl_iterate_phdr(record_exe_base, &b);
+        return b;
+    }();
+    return base;
+}
+
+DeviceSpan DeviceArena::alloc_bytes(std::size_t bytes, std::size_t align) {
+    return alloc_bytes_at(bytes, align,
+                          reinterpret_cast<std::uintptr_t>(__builtin_return_address(0)));
+}
+
+__attribute__((noinline)) DeviceSpan
+DeviceArena::alloc_bytes_at(std::size_t bytes, std::size_t align, std::uintptr_t site) {
+    if (base_ == nullptr) { throw std::runtime_error("DeviceArena has no backing allocation"); }
+    if (!is_power_of_two(align)) {
+        throw std::invalid_argument("arena alignment must be a nonzero power of two");
+    }
+    if (bytes == 0) { throw std::invalid_argument("arena allocation must be nonzero"); }
+
+    const std::uintptr_t base_addr           = reinterpret_cast<std::uintptr_t>(base_);
+    const std::uintptr_t current_addr        = checked_add_uintptr(base_addr, off_);
+    const std::uintptr_t aligned_addr        = align_up_addr(current_addr, align);
+    const std::uintptr_t aligned_offset_addr = aligned_addr - base_addr;
+    if (aligned_offset_addr > std::numeric_limits<std::size_t>::max()) {
+        throw std::overflow_error("arena aligned offset overflows size_t");
+    }
+    const auto aligned_offset = static_cast<std::size_t>(aligned_offset_addr);
+    if (bytes > std::numeric_limits<std::size_t>::max() - aligned_offset) {
+        throw std::overflow_error("arena allocation end offset overflows size_t");
+    }
+    const std::size_t end = aligned_offset + bytes;
+    if (end > cap_) {
+        throw BufferRefusal("arena.alloc_bytes", end, cap_,
+                            (static_cast<std::uint64_t>(bytes) << 32U) |
+                                static_cast<std::uint64_t>(
+                                    reinterpret_cast<std::uintptr_t>(base_) & 0xFFFFFFFFULL));
+    }
+
+    auto* ptr = static_cast<unsigned char*>(base_) + aligned_offset;
+    off_      = end;
+    if (off_ > peak_) { peak_ = off_; }
+    if (trace_enabled_) { trace_.push_back({ArenaTraceRecord::Kind::Alloc, off_, bytes, site}); }
+    return DeviceSpan{ptr, bytes};
+}
+
+Tensor DeviceArena::alloc(DType dtype, std::initializer_list<std::int32_t> shape,
+                          std::size_t align) {
+    Tensor view(nullptr, dtype, shape);
+    const DeviceSpan storage =
+        alloc_bytes_at(view.bytes(), align,
+                       reinterpret_cast<std::uintptr_t>(__builtin_return_address(0)));
+    return Tensor(storage.data, dtype, shape);
+}
+
+DeviceArena::Scope DeviceArena::scope() noexcept { return Scope(*this); }
+
+void DeviceArena::reset() noexcept { off_ = 0; }
+
+void* DeviceArena::base() const noexcept { return base_; }
+
+std::size_t DeviceArena::used() const noexcept { return off_; }
+
+std::size_t DeviceArena::capacity() const noexcept { return cap_; }
+
+std::size_t DeviceArena::peak_used() const noexcept { return peak_; }
+
+void DeviceArena::reset_peak() noexcept { peak_ = off_; }
+
+PinnedHostBuffer::PinnedHostBuffer(std::size_t size_bytes) {
+    if (size_bytes == 0) { throw std::invalid_argument("PinnedHostBuffer size must be nonzero"); }
+
+    void* ptr             = nullptr;
+    const cudaError_t err = cudaMallocHost(&ptr, size_bytes);
+    starlight::vram_trace_site("PinnedHostBuffer.host", size_bytes);
+    if (err != cudaSuccess) {
+        throw std::runtime_error(cuda_error_message("cudaMallocHost failed", err));
+    }
+
+    data_ = ptr;
+    size_ = size_bytes;
+}
+
+PinnedHostBuffer::~PinnedHostBuffer() { free_pinned(data_); }
+
+PinnedHostBuffer::PinnedHostBuffer(PinnedHostBuffer&& other) noexcept
+    : data_(other.data_), size_(other.size_) {
+    other.data_ = nullptr;
+    other.size_ = 0;
+}
+
+PinnedHostBuffer& PinnedHostBuffer::operator=(PinnedHostBuffer&& other) noexcept {
+    if (this == &other) { return *this; }
+
+    free_pinned(data_);
+    data_ = other.data_;
+    size_ = other.size_;
+
+    other.data_ = nullptr;
+    other.size_ = 0;
+    return *this;
+}
+
+void* PinnedHostBuffer::data() const noexcept { return data_; }
+
+std::size_t PinnedHostBuffer::size() const noexcept { return size_; }
+
+MappedHostBuffer::MappedHostBuffer(std::size_t size_bytes) {
+    if (size_bytes == 0) {
+        throw std::invalid_argument("MappedHostBuffer size must be nonzero");
+    }
+
+    void* host = nullptr;
+    const cudaError_t alloc_error = cudaHostAlloc(&host, size_bytes, cudaHostAllocMapped);
+    starlight::vram_trace_site("MappedHostBuffer.host_mapped", size_bytes);
+    if (alloc_error != cudaSuccess) {
+        throw std::runtime_error(
+            cuda_error_message("cudaHostAllocMapped failed", alloc_error));
+    }
+
+    void* device = nullptr;
+    const cudaError_t mapping_error = cudaHostGetDevicePointer(&device, host, 0);
+    if (mapping_error != cudaSuccess) {
+        free_pinned(host);
+        throw std::runtime_error(
+            cuda_error_message("cudaHostGetDevicePointer failed", mapping_error));
+    }
+
+    data_        = host;
+    device_data_ = device;
+    size_        = size_bytes;
+}
+
+MappedHostBuffer::~MappedHostBuffer() {
+    free_pinned(data_);
+    device_data_ = nullptr;
+    size_        = 0;
+}
+
+MappedHostBuffer::MappedHostBuffer(MappedHostBuffer&& other) noexcept
+    : data_(other.data_), device_data_(other.device_data_), size_(other.size_) {
+    other.data_        = nullptr;
+    other.device_data_ = nullptr;
+    other.size_        = 0;
+}
+
+MappedHostBuffer& MappedHostBuffer::operator=(MappedHostBuffer&& other) noexcept {
+    if (this == &other) { return *this; }
+
+    free_pinned(data_);
+
+    data_              = other.data_;
+    device_data_       = other.device_data_;
+    size_              = other.size_;
+    other.data_        = nullptr;
+    other.device_data_ = nullptr;
+    other.size_        = 0;
+
+    return *this;
+}
+
+void* MappedHostBuffer::data() const noexcept { return data_; }
+
+void* MappedHostBuffer::device_data() const noexcept { return device_data_; }
+
+std::size_t MappedHostBuffer::size() const noexcept { return size_; }
+
+}

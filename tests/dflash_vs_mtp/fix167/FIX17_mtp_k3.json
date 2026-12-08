@@ -1,0 +1,23 @@
+{
+ "cell": "FIX17_mtp_k3",
+ "spec": "mtp",
+ "k": 3,
+ "dtype": "kvarn_k4v2",
+ "ctx": 40960,
+ "kv_capacity": 40960,
+ "conc": 2,
+ "iters": 2,
+ "temperature": 0,
+ "shape_class": "17k-fix167",
+ "body_a": "mtp17k_a",
+ "body_b": "mtp17k_b",
+ "gates": {
+  "tps_min": 5,
+  "tok_round_min": 2.0,
+  "accept_band": [
+   0.4,
+   0.95
+  ],
+  "byteid": "vs-off"
+ }
+}

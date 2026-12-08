@@ -1,0 +1,61 @@
+{
+ "models": [
+  {
+   "id": "27b-c-p2nvfp4-q3gateup",
+   "group": "NVFP4-mini",
+   "family": "27b",
+   "title": "NVFP4-mini, P2NVFP4-Q3GATEUP (5060 Ti, one or two cards; no picture part: pictures need the VISION file)",
+   "files": [
+    "qwen3_8_27b_p2nvfp4_q3gateup.starlight"
+   ],
+   "size": 13255371268,
+   "md5": [
+    "687dfd5e5b8eedd130ce172decfd9143"
+   ],
+   "vendor": "nvidia",
+   "min_cards": 1,
+   "kv": [
+    "q4_0",
+    "kvarn_k3v3"
+   ],
+   "spec": [
+    "dflash2",
+    "mtp",
+    "off"
+   ],
+   "default_spec": "dflash2",
+   "note": "P2NVFP4-Q3GATEUP (687dfd5e), the artifact C. Hand-added entry (no window numbers: none measured through the launcher). It carries no picture part: with Pictures ticked the engine loads the weights and then stops with 'object handle does not name a materialized tensor' (probe 2026-10-25, results/nvidia_vision_20261025/C_probe). For pictures start the VISION file of the same weights, P2NVFP4-Q3GATEUP-VISION (268fa4ae): it is on the built-in list as NVFP4-mini.",
+   "drafters": [
+    {
+     "file": "v5_zlab_rope10m_q4g64_p2c.sidecar.json",
+     "recommended": true
+    }
+   ]
+  },
+  {
+   "id": "27b-q3tier-root",
+   "group": "Q3 tier",
+   "family": "27b",
+   "title": "Q3 tier, Q3TIER-ROOT (5060 Ti, one or two cards)",
+   "files": [
+    "qwen3_8_27b_q3tier.starlight"
+   ],
+   "size": 14567041024,
+   "md5": [
+    "21c132ffc9d1903b79905bf053b9b191"
+   ],
+   "vendor": "nvidia",
+   "min_cards": 1,
+   "kv": [
+    "q4_0"
+   ],
+   "spec": [
+    "mtp",
+    "off"
+   ],
+   "default_spec": "mtp",
+   "hidden": true,
+   "note": "Q3TIER-ROOT (21c132ff), the Q3 tier. Hand-added entry (no window numbers: none measured through the launcher). The file carries the picture part."
+  }
+ ]
+}

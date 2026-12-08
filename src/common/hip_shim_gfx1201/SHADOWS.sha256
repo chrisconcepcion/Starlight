@@ -1,0 +1,4 @@
+# sha256 of the donor headers that src/common/hip_shim_gfx1201/slgguf/kernels/ shadows.
+# A donor update changes the hash and fails tools/port/flash_hipify.py until the shadow is re-reviewed.
+0039bb6cf0beaa954d0573061638cce5029af775580102dcf93e7e3eb6b34df6  src/kernels/gguf/include/slgguf/kernels/dp4a.hpp
+ebf50cf0cc3e2267faf7037d082699b8823606f62fdb62ac9c2332538707f2bd  src/kernels/gguf/include/slgguf/kernels/pdl.hpp

@@ -1,0 +1,406 @@
+{
+ "source": "Qwen3.8-Flash-Next IQ3_S GGUF, first of two shards",
+ "header": {
+  "version": 3,
+  "tensors": 1223,
+  "data_start": 11024384
+ },
+ "samples": [
+  {
+   "type": "IQ4_NL",
+   "tensor": "blk.0.ffn_down_exps.weight",
+   "dims_ggml": [
+    640,
+    2560,
+    512
+   ],
+   "expert": 3,
+   "row0": 0,
+   "rows": 8,
+   "row_elements": 640,
+   "row_bytes": 360,
+   "file_offset": 916475904,
+   "cross_check": {
+    "gguf_py_max_abs_diff": 0.0,
+    "gguf_py_max_rel_diff": 0.0,
+    "bit_identical": true
+   },
+   "label": "IQ4_NL__blk_0_ffn_down_exps__e3__r0x8",
+   "blocks_sha256": "f4ee6e70ca16009974244f1af584ca3533f9cf263374aa8771f5fb65e4e6781f",
+   "f32_sha256": "d9b95ac03e0d5b347a3964de9277e3bac4d59f4f9cb66cace9c4f349aac8d978",
+   "decoded_stats": {
+    "min": -0.04765939712524414,
+    "max": 0.04342031478881836,
+    "mean": -0.00036217921297065914,
+    "std": 0.011682298965752125,
+    "nonzero_frac": 1.0
+   }
+  },
+  {
+   "type": "IQ3_XXS",
+   "tensor": "blk.0.ffn_gate_exps.weight",
+   "dims_ggml": [
+    2560,
+    640,
+    512
+   ],
+   "expert": 3,
+   "row0": 0,
+   "rows": 2,
+   "row_elements": 2560,
+   "row_bytes": 980,
+   "file_offset": 1389192704,
+   "cross_check": {
+    "gguf_py_max_abs_diff": 0.0,
+    "gguf_py_max_rel_diff": 0.0,
+    "bit_identical": true
+   },
+   "label": "IQ3_XXS__blk_0_ffn_gate_exps__e3__r0x2",
+   "blocks_sha256": "d363ee6c662cd8d52f56b498eb6419675c7274fc10996b4163abefd090a7fe75",
+   "f32_sha256": "fcc3e7df6380d0a2010f9b7fda5e5d7a90722018a8a2c6c2074a8b58cf9b5794",
+   "decoded_stats": {
+    "min": -0.05141440033912659,
+    "max": 0.044191569089889526,
+    "mean": 0.00011422778334235772,
+    "std": 0.011700614355504513,
+    "nonzero_frac": 1.0
+   }
+  },
+  {
+   "type": "IQ2_S",
+   "tensor": "blk.1.ffn_gate_exps.weight",
+   "dims_ggml": [
+    2560,
+    640,
+    512
+   ],
+   "expert": 3,
+   "row0": 0,
+   "rows": 2,
+   "row_elements": 2560,
+   "row_bytes": 820,
+   "file_offset": 2347980160,
+   "cross_check": {
+    "gguf_py_max_abs_diff": 0.0,
+    "gguf_py_max_rel_diff": 0.0,
+    "bit_identical": true
+   },
+   "label": "IQ2_S__blk_1_ffn_gate_exps__e3__r0x2",
+   "blocks_sha256": "4aac9819d482f1b5cdea5e1c6e16c854d79cdf4a1a6531698019d598de24d020",
+   "f32_sha256": "ef0780b283f6f7659dac9affb235a791201f64affff671c71df6176c9d89fc5f",
+   "decoded_stats": {
+    "min": -0.09320604801177979,
+    "max": 0.09320604801177979,
+    "mean": -4.0119099139701575e-05,
+    "std": 0.014643413946032524,
+    "nonzero_frac": 1.0
+   }
+  },
+  {
+   "type": "IQ3_S",
+   "tensor": "blk.17.ffn_gate_exps.weight",
+   "dims_ggml": [
+    2560,
+    640,
+    512
+   ],
+   "expert": 3,
+   "row0": 0,
+   "rows": 2,
+   "row_elements": 2560,
+   "row_bytes": 1100,
+   "file_offset": 19290221440,
+   "cross_check": {
+    "gguf_py_max_abs_diff": 0.0,
+    "gguf_py_max_rel_diff": 0.0,
+    "bit_identical": true
+   },
+   "label": "IQ3_S__blk_17_ffn_gate_exps__e3__r0x2",
+   "blocks_sha256": "f4ec7c09ca2b76227fdc058573cb6bc18310f26fa93218f2aafa41d6a92238fa",
+   "f32_sha256": "2f75ec95b109ff23ee8bbd9b7026eea10bcbd277ec97ffa86b0e2bec8a5f02b7",
+   "decoded_stats": {
+    "min": -0.05047112703323364,
+    "max": 0.04733920097351074,
+    "mean": -8.943742432165891e-05,
+    "std": 0.012643684633076191,
+    "nonzero_frac": 1.0
+   }
+  },
+  {
+   "type": "Q2_0",
+   "tensor": "blk.1.ffn_down_exps.weight",
+   "dims_ggml": [
+    640,
+    2560,
+    512
+   ],
+   "expert": 3,
+   "row0": 0,
+   "rows": 8,
+   "row_elements": 640,
+   "row_bytes": 180,
+   "file_offset": 2110117760,
+   "cross_check": "gguf-py does not implement Q2_0 (single source: ggml_quants_ref.py)",
+   "label": "Q2_0__blk_1_ffn_down_exps__e3__r0x8",
+   "blocks_sha256": "3c484ccb6d3dcad7b8b99c73347c4c20e6f056d7505267f45c1aa4f1b25c73c0",
+   "f32_sha256": "4596ac1029ab9cbc3f7bda93a9a69274f9dbd915ecb6fa0d685894fd4734c4b0",
+   "decoded_stats": {
+    "min": -0.0384521484375,
+    "max": 0.036163330078125,
+    "mean": -0.0001751586823957041,
+    "std": 0.011728879995644093,
+    "nonzero_frac": 0.575
+   }
+  },
+  {
+   "type": "IQ4_XS",
+   "tensor": "blk.47.ffn_gate_exps.weight",
+   "dims_ggml": [
+    2560,
+    640,
+    512
+   ],
+   "expert": 3,
+   "row0": 0,
+   "rows": 2,
+   "row_elements": 2560,
+   "row_bytes": 1360,
+   "file_offset": 54140357120,
+   "cross_check": {
+    "gguf_py_max_abs_diff": 0.0,
+    "gguf_py_max_rel_diff": 0.0,
+    "bit_identical": true
+   },
+   "label": "IQ4_XS__blk_47_ffn_gate_exps__e3__r0x2",
+   "blocks_sha256": "654a6a7b15b2830e401ceffd8b47bb8b18d775871c243b9b034d97d12298e5e0",
+   "f32_sha256": "baf6964b45acb9409834a89cc7f0a286be28c5e5832577234a015c5351d9ea98",
+   "decoded_stats": {
+    "min": -0.057651519775390625,
+    "max": 0.053775787353515625,
+    "mean": 0.0003601594944484532,
+    "std": 0.013719248585402966,
+    "nonzero_frac": 1.0
+   }
+  },
+  {
+   "type": "IQ4_XS",
+   "tensor": "token_embd.weight",
+   "dims_ggml": [
+    2560,
+    248320
+   ],
+   "expert": null,
+   "row0": 1000,
+   "rows": 2,
+   "row_elements": 2560,
+   "row_bytes": 1360,
+   "file_offset": 547004544,
+   "cross_check": {
+    "gguf_py_max_abs_diff": 0.0,
+    "gguf_py_max_rel_diff": 0.0,
+    "bit_identical": true
+   },
+   "label": "IQ4_XS__token_embd__r1000x2",
+   "blocks_sha256": "404ce36f2b9ff8b66e0ffd1393657fa045a1ed67012435ff0c21f6c7343c855b",
+   "f32_sha256": "42a32ce64235c5f5bac84a7e9fa2d79dce48680052407d32d715283bb5d21569",
+   "decoded_stats": {
+    "min": -0.015018463134765625,
+    "max": 0.017683029174804688,
+    "mean": 0.00014509072934743017,
+    "std": 0.0032399706542491913,
+    "nonzero_frac": 1.0
+   }
+  },
+  {
+   "type": "Q6_K",
+   "tensor": "output.weight",
+   "dims_ggml": [
+    2560,
+    248320
+   ],
+   "expert": null,
+   "row0": 1000,
+   "rows": 2,
+   "row_elements": 2560,
+   "row_bytes": 2100,
+   "file_offset": 13124384,
+   "cross_check": {
+    "gguf_py_max_abs_diff": 0.0,
+    "gguf_py_max_rel_diff": 0.0,
+    "bit_identical": true
+   },
+   "label": "Q6_K__output__r1000x2",
+   "blocks_sha256": "8105c9b174975ee63750796420157310f1f142c0eee41388d9c5cf1bcb461a63",
+   "f32_sha256": "8c1a97469fb87213c3160aafadf1d8297a0016a4e5134cdee7c9ca4cb612cc33",
+   "decoded_stats": {
+    "min": -0.1348114013671875,
+    "max": 0.08742713928222656,
+    "mean": -0.00035786308581009507,
+    "std": 0.01655110903084278,
+    "nonzero_frac": 0.964453125
+   }
+  },
+  {
+   "type": "Q8_0",
+   "tensor": "blk.0.ssm_out.weight",
+   "dims_ggml": [
+    6144,
+    2560
+   ],
+   "expert": null,
+   "row0": 0,
+   "rows": 1,
+   "row_elements": 6144,
+   "row_bytes": 6528,
+   "file_offset": 2061098880,
+   "cross_check": {
+    "gguf_py_max_abs_diff": 0.0,
+    "gguf_py_max_rel_diff": 0.0,
+    "bit_identical": true
+   },
+   "label": "Q8_0__blk_0_ssm_out__r0x1",
+   "blocks_sha256": "dbd5b45c7fcee482cee467119aa71991a02482be508bac81a74ab4004708f959",
+   "f32_sha256": "a3bc3710f2db704cb8b6d3f57b412623de1f0f2369b37a894ef449aa936cbd76",
+   "decoded_stats": {
+    "min": -0.21389198303222656,
+    "max": 0.2538604736328125,
+    "mean": 0.00015777359658386558,
+    "std": 0.019367720931768417,
+    "nonzero_frac": 0.9873046875
+   }
+  },
+  {
+   "type": "Q5_K",
+   "tensor": "blk.1.attn_qkv.weight",
+   "dims_ggml": [
+    2560,
+    10240
+   ],
+   "expert": null,
+   "row0": 0,
+   "rows": 2,
+   "row_elements": 2560,
+   "row_bytes": 1760,
+   "file_offset": 2090712960,
+   "cross_check": {
+    "gguf_py_max_abs_diff": 0.0,
+    "gguf_py_max_rel_diff": 0.0,
+    "bit_identical": true
+   },
+   "label": "Q5_K__blk_1_attn_qkv__r0x2",
+   "blocks_sha256": "438e7ed08c710596db9ca10d9062328184d4acf885b95e19253c64e424b10768",
+   "f32_sha256": "359663d52e23d2f918a4ca605f6c5590d50dc404a4a471accf504dde6c044a42",
+   "decoded_stats": {
+    "min": -0.10991859436035156,
+    "max": 0.19222456216812134,
+    "mean": -0.0004211656632833183,
+    "std": 0.018688837066292763,
+    "nonzero_frac": 1.0
+   }
+  },
+  {
+   "type": "Q4_K",
+   "tensor": "blk.0.attn_gate.weight",
+   "dims_ggml": [
+    2560,
+    6144
+   ],
+   "expert": null,
+   "row0": 0,
+   "rows": 2,
+   "row_elements": 2560,
+   "row_bytes": 1440,
+   "file_offset": 883359744,
+   "cross_check": {
+    "gguf_py_max_abs_diff": 0.0,
+    "gguf_py_max_rel_diff": 0.0,
+    "bit_identical": true
+   },
+   "label": "Q4_K__blk_0_attn_gate__r0x2",
+   "blocks_sha256": "819aa44b0deb96a2ef2192a66f4aeb5ebff7590d537f3f7ec4d8d8b726bcad65",
+   "f32_sha256": "b320203410aa92118d7da1393a2842431c44a710e427f2132fcfa534ef4f5529",
+   "decoded_stats": {
+    "min": -0.06296539306640625,
+    "max": 0.05660855770111084,
+    "mean": -2.764562304946594e-05,
+    "std": 0.014476323500275612,
+    "nonzero_frac": 1.0
+   }
+  },
+  {
+   "type": "BF16",
+   "tensor": "blk.0.ssm_alpha.weight",
+   "dims_ggml": [
+    2560,
+    48
+   ],
+   "expert": null,
+   "row0": 0,
+   "rows": 2,
+   "row_elements": 2560,
+   "row_bytes": 5120,
+   "file_offset": 2060442816,
+   "cross_check": "gguf-py does not implement BF16 (single source: ggml_quants_ref.py)",
+   "label": "BF16__blk_0_ssm_alpha__r0x2",
+   "blocks_sha256": "f2d5e8e72291f1ee86c1d329a7ccdde5034fe65661e3535020b6ad47620ac41c",
+   "f32_sha256": "9b86a27ec813df3f90601413da00751ff81751b35b985c5de413e762223f9a8a",
+   "decoded_stats": {
+    "min": -0.054931640625,
+    "max": 0.08544921875,
+    "mean": -0.00019563897512853146,
+    "std": 0.007073218934237957,
+    "nonzero_frac": 1.0
+   }
+  },
+  {
+   "type": "F16",
+   "tensor": "blk.1.ple_conv1d.weight",
+   "dims_ggml": [
+    4,
+    10240
+   ],
+   "expert": null,
+   "row0": 0,
+   "rows": 64,
+   "row_elements": 4,
+   "row_bytes": 8,
+   "file_offset": 2914679680,
+   "cross_check": "gguf-py does not implement F16 (single source: ggml_quants_ref.py)",
+   "label": "F16__blk_1_ple_conv1d__r0x64",
+   "blocks_sha256": "9a52149fc6767ee52b5d69df333dfa6637f235657ca7c27ffb04ac9cd8bc00d8",
+   "f32_sha256": "e714cd730eeb141cbc662e58ccd8c745d4e2ddeade67080b7cb1a79e5150f751",
+   "decoded_stats": {
+    "min": -0.00555419921875,
+    "max": 0.01513671875,
+    "mean": -0.000324607128277421,
+    "std": 0.0020832207519561052,
+    "nonzero_frac": 1.0
+   }
+  },
+  {
+   "type": "F32",
+   "tensor": "blk.0.ssm_conv1d.weight",
+   "dims_ggml": [
+    4,
+    10240
+   ],
+   "expert": null,
+   "row0": 0,
+   "rows": 64,
+   "row_elements": 4,
+   "row_bytes": 16,
+   "file_offset": 2060934336,
+   "cross_check": "gguf-py does not implement F32 (single source: ggml_quants_ref.py)",
+   "label": "F32__blk_0_ssm_conv1d__r0x64",
+   "blocks_sha256": "7b0edccac5796b1db320a9f37a0cf0c87f3dbc6c23f4b5381be8f4e978986e61",
+   "f32_sha256": "7b0edccac5796b1db320a9f37a0cf0c87f3dbc6c23f4b5381be8f4e978986e61",
+   "decoded_stats": {
+    "min": -0.158203125,
+    "max": 0.115234375,
+    "mean": -0.0030421242117881775,
+    "std": 0.03138967230916023,
+    "nonzero_frac": 1.0
+   }
+  }
+ ]
+}

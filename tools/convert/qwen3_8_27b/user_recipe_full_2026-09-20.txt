@@ -1,0 +1,20 @@
+ffn_gate.weight=iq4_xs
+ffn_up.weight=iq4_xs
+ffn_down.weight=iq4_xs
+
+# Base Attention
+attn_q.weight=q4_k
+attn_k.weight=q4_k
+attn_v.weight=q4_k
+attn_output.weight=q4_k
+attn_qkv.weight=iq3_s
+attn_gate.weight=iq3_s
+
+# SSM Linear Attention Projections
+ssm_out.weight=iq4_xs
+ssm_alpha.weight=iq4_xs
+ssm_beta.weight=iq4_xs
+
+# Embeddings and Output Head
+token_embd.weight=iq2_s
+output.weight=q5_k

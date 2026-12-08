@@ -1,0 +1,145 @@
+{
+ "files": {
+  "include/ninfer/ops/hyper_connection.h": {
+   "commit": "58df0256",
+   "donor": "igorls",
+   "donor_sha256": "106bcd00dd77143e518329d410eddd9763570c0b4a88afe2ff58292a2127f157",
+   "imported_sha256": "c1babfcdb8576f07163775280fe2efbc887977d8c68e3dfeba6a1f7645f09f5a",
+   "license": "Apache-2.0",
+   "repo": "igorls/ninfer",
+   "rules": [
+    "QType::BF16->BF16_CTRL x1",
+    "core/weight.h->core/tensor.h x1",
+    "dedupe core/tensor.h include"
+   ],
+   "src": "include/ninfer/ops/hyper_connection.h"
+  },
+  "src/ops/hyper_connection/hyper_connection.cpp": {
+   "commit": "58df0256",
+   "donor": "igorls",
+   "donor_sha256": "3d29f2487dc12ffc65a64f6ac388d67c716cedeebe2d03f7e3f881020584691b",
+   "hand_edits": [
+    "scratch sized for one 48-column slice: workspace capacity is flat above T=48"
+   ],
+   "imported_sha256": "6f585c0322634cb5799ff1273b9d2206dae91bad0b6988081aa80839cc37293a",
+   "license": "Apache-2.0",
+   "repo": "igorls/ninfer",
+   "rules": [
+    "QType::BF16->BF16_CTRL x1"
+   ],
+   "src": "src/ops/hyper_connection/hyper_connection.cpp"
+  },
+  "src/ops/hyper_connection/kernel.cuh": {
+   "commit": "58df0256",
+   "donor": "igorls",
+   "donor_sha256": "620da63637ff9e24ca9114a56c5fc8f3b366dfc85a503bde6e36a13be5e0ffc3",
+   "imported_sha256": "1e80029e23782ee3e21998ae9082c66bfa639c6e313de39de07fd4c96cd904c6",
+   "license": "Apache-2.0",
+   "repo": "igorls/ninfer",
+   "rules": [],
+   "src": "src/ops/hyper_connection/kernel.cuh"
+  },
+  "src/ops/hyper_connection/launch.cu": {
+   "commit": "58df0256",
+   "donor": "igorls",
+   "donor_sha256": "54c484a945c84e0481e63ae306534ec83f12e13651719170fa6c22d209c3adfd",
+   "hand_edits": [
+    "wide-T route (donor split-K BF16 tensor-core contraction on launchers absent from this tree) replaced by the decode chain over slices of <=48 columns; bitwise per-column identical to the decode route; RED legs tools/port/red/hyper_connection.json"
+   ],
+   "imported_sha256": "4ad7aa028b8219018e6d21dbf735a4765326968de5d3441a991112a8eaf106fc",
+   "license": "Apache-2.0",
+   "repo": "igorls/ninfer",
+   "rules": [],
+   "src": "src/ops/hyper_connection/launch.cu"
+  },
+  "src/ops/hyper_connection/launch.h": {
+   "commit": "58df0256",
+   "donor": "igorls",
+   "donor_sha256": "8b2efcaac1129ec0c679764683daa1ecc73fd8eed3339adba59b89e350264ff1",
+   "hand_edits": [
+    "dropped the wide-route scratch (partials, up) and kHyperDownSplits"
+   ],
+   "imported_sha256": "1c4f67fc5dc9b94f24cc8c737ec6702a6419c5c57183348e20159ed491bd03a5",
+   "license": "Apache-2.0",
+   "repo": "igorls/ninfer",
+   "rules": [],
+   "src": "src/ops/hyper_connection/launch.h"
+  },
+  "tests/ops/hyper_connection/test_hyper_connection.cpp": {
+   "commit": "58df0256",
+   "donor": "igorls",
+   "donor_sha256": "8b890575213d71b3ba7f23b3ccbf8a55a4515e99ef79fce3609392d3cdc2e568",
+   "hand_edits": [
+    "T=65537 inject/expand cases verified in 4096-token slices with BF16-only host data (peak host memory ~19 GB -> ~3 GB; the machine is shared)",
+    "added run_column_invariance_case: token t of a T=65 launch is bitwise the T=1 launch (MTP verify / prefill slicing invariance; precision seam 4 of)"
+   ],
+   "imported_sha256": "26c57bf7c8ac48c8727d982fe892df783721d0c091144e20f9bc6b84eeecd0b3",
+   "license": "Apache-2.0",
+   "repo": "igorls/ninfer",
+   "rules": [
+    "QType::BF16->BF16_CTRL x1"
+   ],
+   "src": "tests/ops/hyper_connection/test_hyper_connection.cpp"
+  },
+  "tools/gyro/reference/LICENSE": {
+   "commit": "587a5269",
+   "donor": "gyro",
+   "donor_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "imported_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "license": "Apache-2.0",
+   "repo": "agentionai-group/agention-gyro (gitlab.com)",
+   "rules": [],
+   "src": "LICENSE"
+  },
+  "tools/gyro/reference/NOTICE": {
+   "commit": "587a5269",
+   "donor": "gyro",
+   "donor_sha256": "b368a559d90c3f8301a62da612996a60b9a1a5cbcba184f033608d690d4bd304",
+   "imported_sha256": "b368a559d90c3f8301a62da612996a60b9a1a5cbcba184f033608d690d4bd304",
+   "license": "Apache-2.0",
+   "repo": "agentionai-group/agention-gyro (gitlab.com)",
+   "rules": [],
+   "src": "NOTICE"
+  },
+  "tools/gyro/reference/SPEC.md": {
+   "commit": "587a5269",
+   "donor": "gyro",
+   "donor_sha256": "99a5b76de063d81e14f6fde689115425a6e4b0b54b6f31a16c5eb1a04fdb397e",
+   "imported_sha256": "99a5b76de063d81e14f6fde689115425a6e4b0b54b6f31a16c5eb1a04fdb397e",
+   "license": "Apache-2.0",
+   "repo": "agentionai-group/agention-gyro (gitlab.com)",
+   "rules": [],
+   "src": "SPEC.md"
+  },
+  "tools/gyro/reference/src/tq_codebook.c": {
+   "commit": "587a5269",
+   "donor": "gyro",
+   "donor_sha256": "0eb4beccdf0f03e9a6ea6912a50d7ac63d5ea537675646d32a196eb10b2d1c13",
+   "imported_sha256": "0eb4beccdf0f03e9a6ea6912a50d7ac63d5ea537675646d32a196eb10b2d1c13",
+   "license": "Apache-2.0",
+   "repo": "agentionai-group/agention-gyro (gitlab.com)",
+   "rules": [],
+   "src": "src/tq_codebook.c"
+  },
+  "tools/gyro/reference/src/tq_ref.c": {
+   "commit": "587a5269",
+   "donor": "gyro",
+   "donor_sha256": "2a2c4d0bc6f7d7a4653482c791c3cc99b5a066ad90e85e7e69d0ff78f6e9ba1c",
+   "imported_sha256": "2a2c4d0bc6f7d7a4653482c791c3cc99b5a066ad90e85e7e69d0ff78f6e9ba1c",
+   "license": "Apache-2.0",
+   "repo": "agentionai-group/agention-gyro (gitlab.com)",
+   "rules": [],
+   "src": "src/tq_ref.c"
+  },
+  "tools/gyro/reference/src/tq_ref.h": {
+   "commit": "587a5269",
+   "donor": "gyro",
+   "donor_sha256": "81a2f2b0760379794dd67aebf2db453dbf94b99a65232d8ec36080180e20333c",
+   "imported_sha256": "ee366c432a88567fcecdc0295d62c7f4a0d4be18b07d623b2b2ead7bc4181400",
+   "license": "Apache-2.0",
+   "repo": "agentionai-group/agention-gyro (gitlab.com)",
+   "rules": [],
+   "src": "src/tq_ref.h"
+  }
+ }
+}

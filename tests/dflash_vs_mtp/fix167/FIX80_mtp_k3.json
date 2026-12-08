@@ -1,0 +1,23 @@
+{
+ "cell": "FIX80_mtp_k3",
+ "spec": "mtp",
+ "k": 3,
+ "dtype": "kvarn_k4v2",
+ "ctx": 81920,
+ "kv_capacity": 81920,
+ "conc": 2,
+ "iters": 1,
+ "temperature": 0,
+ "shape_class": "80k-mtp-probe",
+ "body_a": "mtp80k_a",
+ "body_b": "mtp80k_b",
+ "gates": {
+  "tps_min": 0,
+  "tok_round_min": 0.0,
+  "accept_band": [
+   0.0,
+   1.0
+  ],
+  "byteid": "probe"
+ }
+}

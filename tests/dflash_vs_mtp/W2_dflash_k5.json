@@ -1,0 +1,21 @@
+{
+ "cell": "W2_dflash_k5",
+ "spec": "dflash2",
+ "k": 5,
+ "dtype": "kvarn_k4v2",
+ "ctx": 40960,
+ "kv_capacity": 40960,
+ "conc": 2,
+ "iters": 2,
+ "temperature": 0,
+ "shape_class": "40k+",
+ "body_a": "w2_ledger_40k",
+ "body_b": "w2_ledger_40k",
+ "gates": {
+  "tps_min": 0,
+  "tok_round_min": 0,
+  "accept_band": null,
+  "byteid": "band-only"
+ },
+ "note": "SKIP-EXPECTED: 2b-iv lane-distinctness collapses >8k ctx (F6) until WO lands"
+}

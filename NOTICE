@@ -1,0 +1,14 @@
+Starlight
+Copyright 2026 The Starlight Authors
+
+This product includes software developed from the Neroued/ninner project
+(https://github.com/Neroued/ninner), cloned 2026-06-25 and heavily modified
+here. Substantial portions of the engine and tooling differ from upstream.
+
+Licensed under the Apache License, Version 2.0. You may obtain a copy of the
+License at http://www.apache.org/licenses/LICENSE-2.0
+
+Apache-2.0 requires notice of material changes when you distribute modified
+files; this NOTICE file satisfies that expectation together with the README.
+
+Third-party components bundled in this tree are listed in THIRD_PARTY_NOTICES.md.

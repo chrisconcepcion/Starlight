@@ -1,0 +1,24 @@
+{
+ "cell": "W1_dflash_k5",
+ "spec": "dflash2",
+ "k": 5,
+ "dtype": "kvarn_k4v2",
+ "ctx": 8192,
+ "kv_capacity": 16384,
+ "conc": 2,
+ "iters": 2,
+ "temperature": 0,
+ "shape_class": "tiny",
+ "body_a": "w1_lighthouse",
+ "body_b": "w1_ocean",
+ "gates": {
+  "tps_min": 20,
+  "tok_round_min": 2.0,
+  "accept_band": [
+   0.2,
+   0.5
+  ],
+  "byteid": "band-only"
+ },
+ "note": "accept denominators differ: prefix-accepted/verified, token-agree NOT comparable"
+}

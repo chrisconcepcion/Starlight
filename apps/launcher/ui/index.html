@@ -1,0 +1,2006 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starlight launcher</title>
+<link rel="icon" type="image/svg+xml" href="/launcher/skin/_icon.svg">
+<style>
+  :root { --bg:#0f1115; --card:rgba(24,27,34,.9); --line:#2a2f3a; --txt:#e6e8ee; --dim:#8b93a5; --ok:#3ecf8e; --warn:#f5a623; --bad:#ef5350; --acc:#6ea8fe;
+          --field:#10131a; --btn:#222733; --stop:#2a2f3a; --pre:#0b0d12; --prefg:#b9c0d0; --scrim:0,0,0; }
+  body[data-theme="sakura"] { --bg:#1d1420; --card:rgba(48,30,54,.9); --line:#62406b; --txt:#fbeaf3; --dim:#cfa5c4; --ok:#7be0b0; --warn:#ffc46b; --bad:#ff7a8a; --acc:#ff8fc0;
+          --field:#2a1a30; --btn:#3b2444; --stop:#46304f; --pre:#22142a; --prefg:#ecd3e4; }
+  body[data-theme="light"] { --bg:#f1f3f8; --card:rgba(255,255,255,.92); --line:#d3d8e4; --txt:#1c2030; --dim:#5d667a; --ok:#14935b; --warn:#a96a00; --bad:#cf3532; --acc:#2f64d0;
+          --field:#f7f8fb; --btn:#e8ebf3; --stop:#e1e5ee; --pre:#eef0f6; --prefg:#2a3042; --scrim:255,255,255; }
+  body[data-theme="dark"] { --bg:#05070f; --card:rgba(13,17,34,.84); --line:#272e50; --field:#0a0e1d; --btn:#1a2142; --stop:#272e50; --pre:#070a15;
+          background-color:#05070f;
+          background-image:
+            radial-gradient(ellipse 55% 42% at 88% 6%, rgba(158,72,226,.34), transparent 70%),
+            radial-gradient(ellipse 52% 48% at 6% 94%, rgba(36,112,236,.30), transparent 70%),
+            radial-gradient(ellipse 42% 34% at 62% 100%, rgba(226,72,166,.20), transparent 70%),
+            radial-gradient(ellipse 38% 30% at 18% 10%, rgba(30,176,196,.16), transparent 70%),
+            linear-gradient(118deg, transparent 28%, rgba(150,164,255,.07) 46%, rgba(226,186,255,.11) 52%, rgba(150,164,255,.06) 58%, transparent 74%),
+            linear-gradient(180deg, #04060d, #090c22 58%, #0c0820);
+          background-attachment:fixed; }
+  body[data-theme="dark"]::before { content:""; position:fixed; inset:0; z-index:0; pointer-events:none; animation:twinkle 8s ease-in-out infinite alternate;
+          background-image:url(/launcher/skin/_stars.svg), url(/launcher/skin/_stars.svg);
+          background-size:800px 800px, 1300px 1300px; background-position:0 0, 410px 230px; }
+  @keyframes twinkle { from { opacity:.62 } to { opacity:1 } }
+  @media (prefers-reduced-motion: reduce) { body[data-theme="dark"]::before { animation:none } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; min-height:100vh; }
+  #bg { position:fixed; inset:0; z-index:0; background-size:cover; background-position:center; display:none; }
+  #bgdim { position:fixed; inset:0; z-index:0; display:none; }
+  header, main { position:relative; z-index:1; }
+  header { display:flex; align-items:center; gap:14px; padding:14px 22px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { font-size:17px; margin:0; font-weight:600; }
+  .badge { padding:2px 10px; border-radius:99px; font-size:12px; border:1px solid var(--line); }
+  .badge.ready { color:var(--ok); border-color:var(--ok); } .badge.starting { color:var(--warn); border-color:var(--warn); }
+  .badge.failed { color:var(--bad); border-color:var(--bad); } .badge.stopped { color:var(--dim); }
+  main { display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap:16px; padding:18px 22px; max-width:1300px; margin:0 auto; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; backdrop-filter:blur(3px); min-width:0; }
+  section.wide { grid-column: 1 / -1; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 10px; font-weight:600; }
+  label { display:block; margin:8px 0 3px; color:var(--dim); font-size:12px; }
+  select, input[type=text], input[type=number] { width:100%; padding:7px 9px; background:var(--field); color:var(--txt); border:1px solid var(--line); border-radius:6px; font:inherit; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .row > * { flex:1 1 0; min-width:90px; }
+  .chip { flex:0 0 auto; padding:4px 10px; border:1px solid var(--line); border-radius:99px; background:var(--field); color:var(--txt); cursor:pointer; font-size:12px; }
+  .chip:hover, .chip.on { border-color:var(--acc); color:var(--acc); }
+  button.go { padding:9px 18px; border-radius:7px; border:0; font-weight:600; cursor:pointer; font-size:14px; }
+  button.start { background:var(--ok); color:#06210f; } button.stop { background:var(--stop); color:var(--txt); }
+  button.sec { background:var(--btn); color:var(--txt); border:1px solid var(--line); padding:7px 12px; border-radius:7px; cursor:pointer; }
+  button.sec.small { padding:3px 9px; font-size:12px; }
+  .maxrow { margin-top:8px; }
+  .maxrow button.sec { border-color:var(--acc); color:var(--acc); font-weight:600; }
+  .maxrow button.sec:disabled { opacity:.6; cursor:default; }
+  button:disabled { opacity:.45; cursor:default; }
+  .tog { display:flex; align-items:flex-start; gap:9px; padding:6px 0; }
+  .tog input { margin-top:3px; flex:0 0 auto; width:auto; }
+  .tog b { font-weight:600; } .tog small { display:block; color:var(--dim); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  td, th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--dim); font-weight:600; }
+  pre { margin:0; max-height:260px; overflow:auto; background:var(--pre); padding:8px 10px; border-radius:6px; font:12px/1.4 ui-monospace,Menlo,Consolas,monospace; color:var(--prefg); white-space:pre-wrap; word-break:break-all; }
+  .msg { margin-top:8px; min-height:18px; font-size:13px; } .msg.err { color:var(--bad); } .msg.ok { color:var(--ok); }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:3px 14px; font-size:13px; } .kv span:nth-child(odd) { color:var(--dim); }
+  code { background:var(--field); padding:1px 6px; border-radius:4px; }
+  .hint { color:var(--dim); font-size:12px; display:block; margin-top:6px; }
+  .req { display:flex; gap:10px; align-items:flex-start; padding:5px 0; border-top:1px solid var(--line); } .req:first-child { border-top:0; }
+  .req .mark { flex:0 0 1.4em; font-weight:700; text-align:center; }
+  .req.ok .mark { color:var(--ok); } .req.warn .mark { color:var(--warn); } .req.fail .mark { color:var(--bad); }
+  .req .rbody { flex:1 1 auto; min-width:0; } .req .rbody code { word-break:break-all; margin-right:6px; }
+  .req .rbody button { margin:4px 6px 0 0; }
+  a.donate { margin-left:auto; padding:6px 14px; border-radius:99px; background:#2b2140; border:1px solid #6b4bb3; color:#d6c4ff; text-decoration:none; font-size:13px; }
+  .gpu { display:flex; gap:9px; align-items:flex-start; padding:6px 8px; border:1px solid var(--line); border-radius:8px; margin-bottom:6px; background:var(--field); cursor:pointer; }
+  .gpu input { margin-top:3px; width:auto; } .gpu small { display:block; color:var(--dim); font-size:12px; }
+  .prof { display:flex; gap:6px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .dirblock { margin-top:10px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+  .dirblock.want { border-color:var(--warn); }
+  .dirhead { display:flex; align-items:baseline; gap:10px; margin-bottom:4px; flex-wrap:wrap; }
+  .dirhead b { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+  .dirhead .hint { flex:1 1 240px; }
+  .prof > div { flex:1 1 180px; min-width:0; } .prof small { display:block; color:var(--dim); font-size:12px; word-break:break-word; }
+  .gal { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; margin-top:8px; }
+  .gal > div { border:1px solid var(--line); border-radius:8px; padding:5px; background:var(--field); text-align:center; }
+  .gal img { width:100%; height:78px; object-fit:cover; border-radius:5px; display:block; margin-bottom:4px; background:var(--pre); }
+  .gal .nm { font-size:11px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gal button { margin:2px 1px 0; }
+  .fk { padding:1px 8px; border-radius:99px; font-size:11.5px; border:1px solid var(--line); white-space:nowrap; }
+  tr.fr { cursor:pointer; } tr.fr:hover td { background:rgba(128,128,128,.08); }
+  tr.fd td { background:rgba(128,128,128,.06); }
+  .fd h4 { margin:8px 0 3px; font-size:12px; color:var(--dim); font-weight:600; }
+  input[type=range] { width:100%; padding:0; }
+  progress { width:100%; height:10px; accent-color:var(--acc); }
+  .bb td.n, .bb th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  #rqsec td.n, #rqsec th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  #rqsec .rqscroll { overflow:auto; max-height:520px; border:1px solid var(--line); border-radius:6px; }
+  #rqsec .rqscroll table { min-width:780px; }
+  #rqsec td, #rqsec th, #rqsum span:nth-child(even) { white-space:nowrap; }
+  #rqsec thead th { position:sticky; top:0; background:var(--field); z-index:1; }
+  #failsec .tscroll, #proxysec .tscroll { overflow:auto; max-height:520px; border:1px solid var(--line); border-radius:6px; }
+  #failsec .tscroll table, #proxysec .tscroll table { min-width:640px; }
+  #failsec thead th, #proxysec thead th { position:sticky; top:0; background:var(--field); z-index:1; }
+  .rqsvg { width:100%; height:70px; display:block; background:var(--field); border:1px solid var(--line); border-radius:6px; }
+  .rqbar { fill:var(--acc); } .rqmed { stroke:var(--warn); stroke-width:1.5; stroke-dasharray:4 3; vector-effect:non-scaling-stroke; }
+  tr.rqsess td { color:var(--dim); font-size:11.5px; text-align:center; border-top:1px dashed var(--line); }
+  .bb tr.sum td { font-weight:600; border-top:2px solid var(--line); }
+  .st { padding:1px 8px; border-radius:99px; font-size:11.5px; border:1px solid var(--line); white-space:nowrap; }
+  .st.done { color:var(--ok); border-color:var(--ok); } .st.running { color:var(--warn); border-color:var(--warn); }
+  .st.failed, .st.interrupted { color:var(--bad); border-color:var(--bad); } .st.stopped { color:var(--dim); }
+  input:disabled { opacity:.5; }
+  .steps { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; align-items:start; }
+  .step { border:1px solid var(--line); border-radius:9px; padding:10px 12px; background:rgba(128,128,128,.05); min-width:0; }
+  .step h3 { margin:0 0 8px; font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .step h3 .num { display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--acc); color:#06101f; align-items:center; justify-content:center; font-size:12.5px; font-weight:700; flex:0 0 auto; }
+  .step .note { font-size:12.5px; margin-top:6px; }
+  .step .path { color:var(--dim); font-size:11.5px; margin-top:4px; word-break:break-all; }
+  .gpu.on { border-color:var(--acc); }
+  .gpu .mk { display:inline-block; padding:0 7px; margin-left:6px; border-radius:99px; border:1px solid var(--line); font-size:11px; color:var(--dim); font-weight:400; }
+  .summary { margin-top:12px; padding:9px 12px; border-radius:8px; border:1px solid var(--line); background:var(--field); font-size:13.5px; }
+  .summary.warn { border-color:var(--warn); }
+  .summary .why { display:block; margin-top:4px; font-size:12.5px; color:var(--warn); }
+  .lim { margin-top:8px; font-size:12.5px; padding:6px 9px; border-radius:7px; border:1px dashed var(--line); }
+  .lim:empty { display:none; }
+  .lim.bad { border-color:var(--warn); }
+  .alertbar { margin:0; padding:9px 16px; font-size:13.5px; line-height:1.45; border-bottom:2px solid var(--warn); background:rgba(245,166,35,.14); color:var(--txt); }
+  .alertbar.bad { border-bottom-color:var(--bad); background:rgba(239,83,80,.20); font-weight:600; }
+  .alertbar[hidden] { display:none; }
+  body { font-size:15px; line-height:1.55; }
+  .hint, label, .tog small, .step .path, .note { font-size:13px; line-height:1.5; }
+  h2 { font-size:12px; letter-spacing:.14em; }
+  header { padding:12px 24px; gap:12px; flex-wrap:wrap; }
+  header h1 { display:flex; align-items:center; gap:11px; font-size:19px; letter-spacing:.01em; }
+  header h1 .mark { width:28px; height:28px; border-radius:8px; box-shadow:0 0 20px rgba(154,130,234,.55); }
+  header h1 small { font-weight:400; color:var(--dim); font-size:13px; }
+  .badge { display:inline-flex; align-items:center; gap:7px; padding:3px 12px; font-size:12.5px; }
+  .badge::before { content:""; width:9px; height:9px; border-radius:50%; background:currentColor; flex:0 0 auto; }
+  .badge.ready::before { box-shadow:0 0 10px 3px currentColor; }
+  .badge.starting::before { animation:sl-pulse 1.3s ease-in-out infinite; }
+  @keyframes sl-pulse { 0%,100% { opacity:.35 } 50% { opacity:1; box-shadow:0 0 9px 2px currentColor } }
+  @media (prefers-reduced-motion: reduce) { .badge.starting::before { animation:none } }
+  .tabs { display:flex; gap:2px; padding:0 24px; max-width:1300px; margin:12px auto 0; border-bottom:1px solid var(--line); position:relative; z-index:1; overflow-x:auto; }
+  .tabs button { background:transparent; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; color:var(--dim); padding:9px 16px; font:inherit; font-size:14px; cursor:pointer; white-space:nowrap; }
+  .tabs button:hover { color:var(--txt); }
+  .tabs button[aria-selected="true"] { color:var(--txt); border-bottom-color:var(--acc); }
+  .tabs button:focus-visible { outline:2px solid var(--acc); outline-offset:-2px; border-radius:6px; }
+  .linkbtn { background:none; border:0; padding:0; color:var(--acc); cursor:pointer; font:inherit; font-size:12.5px; text-transform:none; letter-spacing:0; }
+  #reqtoggle { margin-left:auto; }
+  #reqsec:not(.ok) #reqtoggle { display:none; }
+  #reqsec.ok { padding:10px 16px; }
+  #reqsec.ok h2 { margin:0; display:flex; align-items:center; gap:10px; }
+  #reqsec.ok:not(.open) #reqlist, #reqsec.ok:not(.open) .row, #reqsec.ok:not(.open) #reqmsg, #reqsec.ok:not(.open) > small.hint { display:none; }
+  .step { background:rgba(255,255,255,.025); border-radius:12px; padding:16px; }
+  .step h3 { font-size:15px; margin:0 0 10px; }
+  .chip { padding:3px 9px; }
+  .folded { display:none !important; }
+  .fold-bar { margin:6px 0 2px; font-size:13px; line-height:1.5; color:var(--dim); }
+  .fold-bar .why { background:none; border:0; padding:0; margin-left:6px; color:var(--acc); cursor:pointer; font:inherit; font-size:12.5px; white-space:nowrap; }
+  .fold-bar .why::before { content:"\25B8\00a0"; }
+  .fold-bar .why[aria-expanded="true"]::before { content:"\25BE\00a0"; }
+  .fold-bar.open .lead { display:none; }
+  .fold-bar .why:focus-visible { outline:2px solid var(--acc); outline-offset:2px; border-radius:4px; }
+  label.tog + .fold-bar { margin-left:27px; }
+  details.fold { margin:6px 0 2px; }
+  details.fold > summary { cursor:pointer; color:var(--acc); font-size:12.5px; }
+  details.fold > :not(summary) { margin-top:6px; }
+  .maxrow { margin-top:10px; }
+  .maxrow button.sec { font-size:14px; }
+  .waitline { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-top:14px; }
+  .waitline label { margin:0; flex:0 0 auto; }
+  .waitline input { width:110px; flex:0 0 auto; }
+  .waitline .hint { margin:0; flex:1 1 300px; }
+  .feats { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); column-count:2; column-gap:36px; }
+  .feats > h3 { column-span:all; margin:0 0 6px; font-size:15px; font-weight:600; }
+  .feats > h3 small { font-weight:400; color:var(--dim); font-size:12.5px; margin-left:8px; }
+  .feats .tog, .feats > div { break-inside:avoid; }
+  .feats .tog { break-after:avoid; }
+  @media (max-width: 900px) { .feats { column-count:1; } }
+  .runbar { position:sticky; bottom:14px; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; margin-top:16px; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:14px; backdrop-filter:blur(8px); box-shadow:0 10px 34px rgba(0,0,0,.5); }
+  .runbar #runsummary { flex:1 1 320px; margin:0; padding:4px 8px; border:0; background:transparent; font-size:15px; }
+  .runbar .row { flex:0 0 auto; margin:0; }
+  .runbar .row > * { flex:0 0 auto; }
+  .runbar #msg { flex:1 1 100%; margin:0; min-height:0; }
+  .runbar #msg:empty { display:none; }
+  button.go { border-radius:11px; }
+  #bstart { background:linear-gradient(135deg, var(--acc), #9a82ea); color:#05070f; font-size:17px; padding:14px 34px; box-shadow:0 0 26px rgba(110,168,254,.32); min-width:220px; }
+  #bstart:disabled { box-shadow:none; }
+  #bstop:disabled { display:none; }
+  main > section.cols { grid-column:1 / -1; column-count:2; column-gap:36px; }
+  main > section.cols > h2 { column-span:all; }
+  main > section.cols .tog, main > section.cols > div, main > section.cols > details { break-inside:avoid; }
+  .try { display:flex; gap:10px; align-items:center; }
+  .try input { flex:1 1 auto; width:auto; }
+  .try button { flex:0 0 auto; padding:9px 24px; }
+  #tryanswer { margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--field); white-space:pre-wrap; word-break:break-word; max-height:320px; overflow:auto; }
+  #tryanswer:empty { display:none; }
+  #trymeta:empty { display:none; }
+  .keyline { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+  .keyline .hint { margin:0; flex:1 1 100%; }
+  @media (max-width: 900px) { main > section.cols { column-count:1; } }
+  @media (max-width: 760px) {
+    .runbar { flex-direction:column; align-items:stretch; gap:8px; }
+    .runbar #runsummary { font-size:13px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .runbar .row { width:100%; } #bstart { min-width:0; width:100%; }
+    .tabs button { padding:9px 12px; }
+    #reqsec.ok h2 { flex-wrap:wrap; }
+  }
+</style>
+</head>
+<body data-theme="dark">
+<div id="bg"></div><div id="bgdim"></div>
+<header>
+  <h1><img class="mark" src="/launcher/skin/_icon.svg" alt="" width="28" height="28"><span>Starlight <small>launcher</small></span></h1>
+  <span id="badge" class="badge stopped">stopped</span>
+  <span id="hdrinfo" style="color:var(--dim)"></span>
+  <button id="bloglink" class="sec small" type="button" hidden title="Opens the engine's own log, under the Start button on the Start tab">Show the engine log</button>
+  <a id="donate" class="donate" style="display:none" target="_blank" rel="noopener noreferrer"></a>
+  <button id="bquit" class="sec small" style="margin-left:auto;flex:0 0 auto" title="Stops a benchmark that is running and the engine this launcher started, then ends the launcher">Quit</button>
+</header>
+<div id="engclosed" class="alertbar" role="alert" hidden></div>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Sections of the launcher">
+  <button type="button" role="tab" id="tab-start" data-go="start" aria-selected="true" aria-controls="panel">Start</button>
+  <button type="button" role="tab" id="tab-use" data-go="use" aria-selected="false" aria-controls="panel" tabindex="-1">Use it</button>
+  <button type="button" role="tab" id="tab-people" data-go="people" aria-selected="false" aria-controls="panel" tabindex="-1">People</button>
+  <button type="button" role="tab" id="tab-tune" data-go="tune" aria-selected="false" aria-controls="panel" tabindex="-1">Tune</button>
+  <button type="button" role="tab" id="tab-measure" data-go="measure" aria-selected="false" aria-controls="panel" tabindex="-1">Measure</button>
+  <button type="button" role="tab" id="tab-look" data-go="look" aria-selected="false" aria-controls="panel" tabindex="-1">Look</button>
+</nav>
+<main id="panel" role="tabpanel" aria-labelledby="tab-start">
+  <section class="wide" id="reqsec" data-tab="start">
+    <h2>Requirements <span id="reqbadge" class="badge stopped" style="margin-left:8px;text-transform:none;letter-spacing:0"></span><button type="button" id="reqtoggle" class="linkbtn" aria-expanded="false">details</button></h2>
+    <div id="reqlist"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="breq" class="sec" style="flex:0 0 auto">Check again</button>
+      <button id="bshort" class="sec" style="flex:0 0 auto" title="Adds Starlight to the application menu of this account, with a sharp icon in every size (the entry and its pictures, in your own folders, no administrator rights)"></button>
+    </div>
+    <div id="reqmsg" class="msg"></div>
+    <small class="hint">The graphics driver is the one thing that belongs to this machine: everything else the engine needs (the CUDA or ROCm libraries and so on) comes in the folder next to the engine program. Nothing here installs a driver by itself: that needs the administrator and often a restart, so the page shows the command.</small>
+  </section>
+
+  <section class="wide" id="runsec" data-tab="start">
+    <h2>Start the model</h2>
+    <div class="steps">
+      <div class="step">
+        <h3><span class="num">1</span>Graphics card</h3>
+        <div id="gpulist"></div>
+        <small class="hint" id="gpuhelp">Tick the card the model runs on. The files and the speed choices below are the ones that card can run.</small>
+      </div>
+      <div class="step">
+        <h3><span class="num">2</span>Model file</h3>
+        <select id="model" class="nodirty" aria-label="Model file"></select>
+        <div id="modelnote" class="note" data-why="About this file"></div>
+        <small class="hint" id="modelmissing" data-why="Files not in your folders"></small>
+        <label class="tog" id="showallrow" style="display:none"><input type="checkbox" id="showall" class="nodirty"><span><b>Show older and other files</b><small id="showalln"></small></span></label>
+        <div id="modelinfo" class="path"></div>
+        <small class="hint" id="modelhint"></small>
+        <div id="dirblock" class="dirblock">
+          <div class="dirhead"><b>Model folders</b><small class="hint">The launcher looks for models in each of these folders and two folders down from them. Models kept somewhere else: add that folder.</small><button id="bdirtoggle" class="sec small" style="display:none">Change…</button></div>
+          <small class="hint" id="dirsummary" style="display:none"></small>
+          <small class="hint" id="dirempty" style="display:none"></small>
+          <div id="dirlist"></div>
+          <div class="row" id="diraddrow"><button id="bdirpick" class="sec" style="flex:2;display:none" title="Opens your desktop's folder window">Choose folder…</button><input id="dirnew" class="nodirty" type="text" placeholder="/path/to/models or ~/models" style="flex:3"><button id="bdiradd" class="sec" style="flex:1">Add folder</button></div>
+          <div id="dirmsg" class="msg"></div>
+        </div>
+      </div>
+      <div class="step">
+        <h3><span class="num">3</span>Speed</h3>
+        <select id="spec" class="nodirty" aria-label="Speed"></select>
+        <small class="hint" id="spechint"></small>
+        <div id="loopscell" style="display:none;margin-top:8px">
+          <label for="looppasses">Looped depth (Flash)</label>
+          <select id="looppasses" class="nodirty" aria-label="Looped depth">
+            <option value="1">1 loop (stock, fastest)</option>
+            <option value="2">2 loops (balanced depth)</option>
+            <option value="3">3 loops (max reasoning depth)</option>
+          </select>
+          <small class="hint" id="loopshint"></small>
+          <label class="tog" id="loop1row" style="display:none;margin-top:6px"><input type="checkbox" id="loop1draft" class="nodirty"><span><b>Draft with Loop-1 instead of MTP (opt-in)</b><small id="loop1hint">Unchecked (faster now): keeps 1-layer MTP drafting while 2/3 loops verify (~65 tok/s at 3 loops, ~76+ tok/s at 2 loops). Checked: Loop-1 self-draft (~83–93% accept, ~45 tok/s until Phase 2 Floodgates parallelizes drafting).</small></span></label>
+        </div>
+        <div id="sidecarcell"><label for="sidecar">Drafter (the ones supported for this file on this card)</label><select id="sidecar" class="nodirty"></select><small class="hint" id="drafthint"></small></div>
+        <div id="lanescell" style="display:none"><label for="lanes">Chats at once</label><select id="lanes" class="nodirty"></select><small class="hint" id="laneshint"></small><div id="idlettlcell" style="display:none;margin-top:8px"><label for="idlettl">Idle chat expiry (minutes, 0/off = keep forever, empty = 15)</label><input id="idlettl" type="text" placeholder="15"><small class="hint" id="idlettlhint"></small></div></div>
+        <label class="tog" id="visionrow"><input type="checkbox" id="vision" class="nodirty"><span><b>Pictures</b><small id="visionhint">lets the model read images (needs the picture file; with pictures on the window is smaller by what the picture part takes)</small></span></label>
+        <div id="chatramcell" style="display:none"><label for="chatram">RAM for chat memory</label><select id="chatram" class="nodirty"></select><small class="hint" id="chatramhint"></small><details id="chatramdetails" style="margin-top:6px;display:none"><summary style="cursor:pointer;color:var(--dim);font-size:12px">What this does, and what was measured</summary><small class="hint" id="chatramwhy"></small></details></div>
+      </div>
+      <div class="step">
+        <h3><span class="num">4</span>Context length and cache</h3>
+        <input id="ctx" class="nodirty" type="number" min="1024" step="1024" aria-label="Context length in tokens">
+        <div class="row" style="margin-top:6px" id="ctxchips"></div>
+        <div id="ctxlargest" class="lim"></div>
+        <label for="kvdtype" style="margin-top:12px">Cache quality (the cache holds the text so far: the higher the quality, the more memory per token and the shorter the window)</label>
+        <select id="kvdtype" class="nodirty"></select>
+        <small class="hint" id="kvhint"></small>
+        <label class="tog" id="tierrow" style="display:none"><input type="checkbox" id="kvtier" class="nodirty"><span><b>Hosted KV cache: overflow into system RAM</b><small id="tiernote"></small></span></label>
+      </div>
+    </div>
+    <div class="feats" id="featsblock">
+      <h3>Engine features <small>the engine reads these when it starts: a change needs a new start</small></h3>
+      <label class="tog"><input type="checkbox" id="prefix"><span><b>Prefix caching</b><small>keeps the shared start of a conversation so follow-up turns skip re-reading it</small></span></label>
+      <label class="tog" id="embedrow"><input type="checkbox" id="embedhost"><span><b>Token table in system RAM</b><small>not a cache of your conversation: the model's word table (0.27 GB) sits in system RAM instead of on the card, which frees room for about 16,000 more tokens of context at q4_0 at the same speed. It starts on for AMD engine programs and off for NVIDIA ones (each program's own default); what you set stays until you pick a program of the other maker.</small></span></label>
+      <small class="hint" id="embednote"></small>
+      <div id="ramrow"><label for="ramgib" id="ramlabel">System RAM for the model's experts (GiB)</label><div class="row"><input id="ramgib" type="text" inputmode="decimal" placeholder="GiB" style="flex:3"><button type="button" id="ramdetect" class="sec" style="flex:1;display:none" title="Puts this PC's own number in the box">Detect this PC</button></div><small class="hint" id="ramhint">Flash keeps most of the model's experts in system RAM and moves the ones in use to the card. The box shows the number this start gives the engine, never the word auto. Untouched it follows the program and the file: on one card it is this PC's own number (its memory minus 16 GiB, in half-GiB steps), on two cards the launcher keeps 32 GiB of memory free for the rest of the computer (at most 40 GiB for the experts). Type another number to change it; Detect this PC puts this PC's own number back. 0 = no pinned tier. Its word tables are always in system RAM; there is no switch for that.</small><small class="hint" id="rammath" style="display:block;margin-top:4px"></small></div>
+      <div id="expertsrow"><label for="expertsgguf">Experts file (optional)</label><input id="expertsgguf" type="text" placeholder=""><small class="hint">A second model file with the expert weights in the smaller format (about 10 GiB smaller in RAM). Leave empty for the normal file.</small></div>
+      <label class="tog" id="noswaprow"><input type="checkbox" id="noswap"><span><b>Keep the engine's memory out of swap</b><small>On: the engine starts in its own memory group that is not allowed to use swap (the disk file that stands in for RAM), so the PC can never push the model's experts out to disk while the card waits for them. That was the cause of the long freezes: another program takes memory, the PC writes the engine's memory to disk, and the card stands still until it is read back (minutes for a long chat). Cost: if the PC ever ran out of memory completely, the kernel would end the biggest program (the engine) instead of slowing it down. Needs Linux with systemd; where that is missing the engine starts the usual way and the page says so. Takes effect at the next start.</small></span></label>
+      <div id="carrow"><label class="tog"><input type="checkbox" id="caron"><span><b>Cache-aware routing (CAR)</b><small>Flash only. When the model is choosing between experts that score about the same, it prefers the ones already on the card instead of copying others across: about 20 to 27 % faster answers. The experts it picks are not exactly the plain router's, a very small change in the answers. On is the engine's own default; switch it off for the plain router.</small></span></label>
+        <label for="carstr">CAR strength (empty = the engine's own, 0.4)</label><input id="carstr" type="text" placeholder="0.4"><small class="hint">Higher = faster and a little further from the plain router; 0.2 to 0.6 is the range that was measured. Takes effect at the next start.</small></div>
+      <div id="keeprow"><label class="tog"><input type="checkbox" id="keepon"><span><b>Confidence setting (Flash)</b><small>When a reply is sampled (temperature above 0, which is how coding assistants and chat normally run), the engine's small guessing head proposes the next words and the full model checks them. With this on, a guess that is not the word the full model would have drawn is still kept when the full model itself gives it at least this share of the probability (15 in 100 by default), so more guessed words survive each check and answers come faster: measured on the 9070 XT with sampled replies and paired runs, about 8 to 10 % faster decoding and no loss on the graded question battery. A reply with temperature 0 is not changed by it. With the setting on, the same seed does not give the same words as with it off. Off is the exact rule - and the default on every machine: an unchecked page states --spec-keep-p 0, so no engine build turns the rule on by itself. Tick it only when you want the confidence rule.</small></span></label>
+        <label for="keepstr">Confidence (empty = 0.15)</label><input id="keepstr" type="text" placeholder="0.15"><small class="hint">A number above 0 and at most 1: the least probability the full model must give a guess. Lower keeps more guesses (faster, further from the exact rule); 0.15 is the value that was measured. Takes effect at the next start. If this engine program has no such setting, the start says so.</small></div>
+      <div id="keeprow27"><label class="tog"><input type="checkbox" id="keepon27"><span><b>Confidence setting (MTP)</b><small>When a reply is sampled (temperature above 0, which is how coding assistants and chat normally run), the engine's small guessing head (MTP) proposes the next words and the full model checks them. With this on, a guess that is not the word the full model would have drawn is still kept when the full model itself gives it at least this share of the probability (15 in 100 when you leave the number empty), so more guessed words survive each check. A reply with temperature 0 is not changed by it. With the setting on, the same seed does not give the same words as with it off. Unchecked is the exact rule and the default on every machine: an unchecked page states --spec-keep-p 0; ticked, it runs at 15 in 100 or the number you type. Measured with the 27B IQ-A file at temperature 1.0 (BetterBench, three passes): MTP on the RX 9070 XT 84.3 to 105.4 tokens per second; a reply at temperature 0 gave the same words at the same speed. DFlash has its own tick below, off by default.</small></span></label>
+        <label for="keepstr27">Confidence (empty = 0.15)</label><input id="keepstr27" type="text" placeholder="0.15"><small class="hint">A number above 0 and at most 1: the least probability the full model must give a guess. Lower keeps more guesses (faster, further from the exact rule); 0.15 is the value that was measured on the Flash models. Takes effect at the next start. If this engine program has no such setting, the start says so.</small></div>
+      <div id="dkeeprow"><label class="tog"><input type="checkbox" id="dkeepon"><span><b>Confidence for DFlash (one card; unchecked = the exact drafting below)</b><small>Unchecked, DFlash runs the exact stochastic drafting below: the drafter proposes words the way the model itself would choose them and every one is accepted by an exact rule, so a sampled reply keeps the model's own distribution. Ticked, the drafter proposes its single best guess for each word and the full model keeps a guess when it gives that word at least the number below as its own probability (15 in 100 when you leave the number empty). That changes the words of a sampled reply (temperature above 0, which is how coding assistants and chat normally run): they lean toward the drafter's best word, like a slightly lower temperature, and the same seed does not give the same words as with it unchecked. A reply with temperature 0 is not changed. The answer quality of the 27B was not graded in either mode. Measured with the 27B IQ-A file at temperature 1.0 (BetterBench, three passes), ticked against unchecked: RX 9070 XT 125.4 to 151.0 tokens per second, RTX 5070 Ti IQ-A 181.7 to 237.3 and nvfp4-mini 195.3 to 256.8. One card only (two cards always run the exact drafting); the engine program must have the confidence switch, or the start says so.</small></span></label>
+        <label for="dkeepstr">Confidence (empty = 0.15)</label><input id="dkeepstr" type="text" placeholder="0.15"><small class="hint">A number above 0 and at most 1: the least probability the full model must give the drafter's guess. Lower keeps more guesses (faster, further from the exact rule); 0.15 is the value that was measured. Takes effect at the next start.</small></div>
+      <label class="tog"><input type="checkbox" id="preserve"><span><b>Keep earlier thinking in the history</b><small>off = past turns' thinking is dropped (smaller prompts)</small></span></label>
+      <div id="stochrow"><label class="tog"><input type="checkbox" id="stochon"><span><b>Stochastic drafting (DFlash2, exact; the default: it runs unless the DFlash confidence tick is on, and always on two cards)</b><small>When a reply is sampled (temperature above 0, which is how coding assistants and chat normally run) the drafter proposes tokens the way the model itself would choose them, and each one is accepted by an exact rule, so the answers keep the model's own distribution while more drafted tokens are accepted per round: measured on sampled replies (temperature 1.0) with thinking on and real repository text. 27B IQ-A on the RX 9070 XT at strength 1: decoding 13 % faster than without it (70.6 to 79.8 tokens per second over contexts of 6,500 and 27,000 tokens); earlier files on the same card: Artifact C about 8 % faster at 10,000 tokens of context and 14 % at 25,000, Artifact C2 about 12 % and 6 %. A greedy reply (temperature 0) is not changed by it. Off sends the engine's own kill switch, so the start is the plain drafter. MTP has no such switch.</small></span></label>
+        <label for="stochstr">Strength (empty = 1)</label><input id="stochstr" type="text" placeholder="1"><small class="hint">1 is the strength both engine programs use by themselves and the one that measured best on the 27B IQ-A (0.5 gave about 5 % where 1 gave 13 %); above 1.5 it was slower than not using it on the earlier files. Takes effect at the next start. If this engine program has no stochastic drafting, the start says so.</small></div>
+    </div>
+    <div class="waitline" id="waitline">
+      <label for="qwait">Wait time: seconds a request may wait for the engine</label>
+      <input id="qwait" type="number" min="1" max="86400" step="1">
+      <small class="hint" id="qwaithint"></small>
+    </div>
+    <div class="runbar" id="runbar">
+      <div id="runsummary" class="summary"></div>
+      <div id="engmoved" class="msg" style="display:none;color:var(--warn)" aria-live="polite"></div>
+      <div class="row">
+        <button id="bstart" class="go start">Start engine</button>
+        <button id="bstop" class="go stop">Stop engine</button>
+      </div>
+      <div id="msg" class="msg" aria-live="polite"></div>
+    </div>
+    <details style="margin-top:12px" id="advrun"><summary style="cursor:pointer;color:var(--dim)">Advanced: engine program, draft tokens, card numbers</summary>
+      <label for="engbin">Engine program (each one is built for one maker's cards; the card you tick above picks the latest one of its maker)</label>
+      <select id="engbin" class="nodirty"></select>
+      <div id="engnew" class="msg" style="display:none;color:var(--warn)"><span id="engnewtxt"></span> <button id="bengnew" class="sec small">Use the latest</button></div>
+      <div id="engmsg" class="msg"></div>
+      <small class="hint" id="enghint"></small>
+      <div class="row">
+        <div id="specrow"><label for="draft">Draft tokens per round</label><input id="draft" type="number" min="1" max="32"></div>
+        <div><label for="gputext">Card numbers (comma separated; what the engine is started with)</label><input id="gputext" type="text" placeholder="empty = the engine's own choice"></div>
+      </div>
+      </details>
+    </details>
+  </section>
+
+  <section class="wide" id="enginesec" data-tab="start">
+    <h2>Engine</h2>
+    <div class="kv" id="engkv" style="margin-bottom:8px"></div>
+    <pre id="log"></pre>
+  </section>
+
+  <section class="wide" id="peoplesec" data-tab="people">
+    <h2>People <span id="peoplebadge" class="badge stopped" style="margin-left:8px;text-transform:none;letter-spacing:0"></span></h2>
+    <small class="hint" style="display:block;margin:0 0 8px">A key and a share of the cache for each person. Give each person a key of their own; they put it where their tool asks for an API key. The engine then knows whose chat each one is and counts it against that person's share of the cache and nobody else's: a person who fills their share waits (the launcher holds their next chat and asks again until their earlier one has ended, up to ten minutes) and is then told so (the engine's "pool full", 429) while the others carry on. A share is a number of chats at once, each as long as the window set on the Start tab (or a shorter longest chat of that person's own). The cache memory itself stays one pool: the shares are limits the engine counts when a chat starts, not walls inside the memory. With nobody listed no key is needed (unless an API key is set under Advanced). Changes apply when the engine next starts.</small>
+    <div id="peoplenote" class="msg" style="white-space:pre-line"></div>
+    <table id="peopletbl" style="display:none"><thead><tr><th>Person</th><th>Share of the cache</th><th>Right now</th><th>Key</th><th></th></tr></thead><tbody id="peoplebody"></tbody></table>
+    <div class="row" style="align-items:flex-end;margin-top:10px">
+      <div style="flex:3"><label for="pname">Name</label><input id="pname" class="nodirty" type="text" maxlength="40" placeholder="Anna, or the laptop"></div>
+      <div style="flex:2"><label for="pchats">Chats at once</label><input id="pchats" class="nodirty" type="number" min="1" max="8" step="1" value="1"></div>
+      <div style="flex:3"><label for="pwin">Longest chat (tokens)</label><input id="pwin" class="nodirty" type="number" min="1024" step="1024" placeholder="the window of the Start tab"></div>
+      <button id="padd" class="go start" style="flex:2">Add person</button>
+    </div>
+    <div id="peoplemsg" class="msg"></div>
+    <small class="hint" id="peoplesum"></small>
+    <small class="hint">pi on another computer: copy the pi line of that person's row; it carries their key. In Windows PowerShell put <code>$env:STARLIGHT_API_KEY='&lt;key&gt;'</code> in front of the line from "Connect your tool". After the first person is added, click "Set up pi on this computer" once more: pi there then carries your own key.</small>
+  </section>
+
+  <section data-tab="tune">
+    <h2>Sampling</h2>
+    <div class="row" id="samppre" style="margin-bottom:4px"></div>
+    <small class="hint keep" id="sampnow" style="margin:2px 0 8px"></small>
+    <div id="sampgrid"></div>
+    <div class="row">
+      <div><label for="sp_thinking">Thinking</label><select id="sp_thinking" class="nodirty"><option value="">the model's own</option><option value="on">on</option><option value="off">off</option></select></div>
+      <div><label for="sp_effort">Reasoning level</label><select id="sp_effort" class="nodirty"><option value="">the engine's own (xhigh)</option></select></div>
+    </div>
+    <small class="hint" id="efforthint"></small>
+    <label class="tog"><input type="checkbox" id="sp_apply" class="nodirty"><span><b>Also use these for my tools (pi and other apps)</b><small>On: when pi or another app asks the model something and leaves a setting out (temperature, thinking, reasoning level ...), the launcher fills it in from the boxes above. A setting the app sends itself always stays as the app sent it. Off: the launcher changes nothing in what your apps send, and the engine's own numbers apply to whatever they leave out. The benchmark and the chat on this page always use these boxes.</small></span></label>
+    <div class="row" style="margin-top:8px"><button id="bsamp" class="sec" style="flex:1">Save sampling</button></div>
+    <div id="sampmsg" class="msg"></div>
+    <small class="hint" id="samphint"></small>
+  </section>
+
+  <section data-tab="tune" id="sharpsec">
+    <h2>Chat template (Qwen 27B)</h2>
+    <label class="tog"><input type="checkbox" id="sharp" class="nodirty"><span><b>Sharp chat template</b><small>Off (default): your requests go to the engine as they are. On: the launcher adds Sharp's short answer-first paragraph to the end of every 27B chat's system prompt. It is the paragraph of the Sharp chat template (peculiar-ragdoll/Qwen-Sharp-Chat-Templates, version 22.5): answer first, no preamble or filler, keep every caveat, ask when the request is unclear; it is meant to shorten the thinking too. It applies from the next request, no restart, and that request reads the whole chat again once, because the start of the prompt changes. Summaries and Flash are left alone, and a request that sends chat_template_kwargs terse false gets no paragraph. The launcher's log tells the moment you switch it, and every record in the failure log says whether its request had it.</small></span></label>
+    <div id="sharpmsg" class="msg"></div>
+  </section>
+
+  <section data-tab="tune">
+    <h2>Launch profiles</h2>
+    <div class="row">
+      <input id="profname" class="nodirty" type="text" maxlength="40" placeholder="a name, e.g. Two cards 128k" style="flex:3">
+      <button id="bpsave" class="sec" style="flex:2">Save these settings</button>
+    </div>
+    <div id="proflist" style="margin-top:8px"></div>
+    <div id="profmsg" class="msg"></div>
+    <small class="hint">A profile keeps the model, context length, cards, engine features and repairs. It never keeps your API key, the engine program or the port, and loading one does not touch them. Saving under an existing name replaces it.</small>
+  </section>
+
+  <section data-tab="tune" class="cols">
+    <h2>Repairs (the proxy between your tool and the engine)</h2>
+    <small class="hint keep" style="column-span:all">Every switch here applies from the next request the moment you change it; nothing waits for Start.</small>
+    <label class="tog"><input type="checkbox" id="rep" class="nodirty"><span><b>Repairs on</b><small>off = the proxy repairs nothing: answers pass through untouched</small></span></label>
+    <label class="tog"><input type="checkbox" id="loop" class="nodirty"><span><b>Loop guard</b><small>cuts a repeating answer before you see it and continues with a penalty against repeating: a presence penalty of 0.5, then 1, then 2 on Flash and on a 27B program that has no repetition penalty, a repetition penalty on one that has. Also catches a model that runs the same tool call again and again with the same result: from the third run on it is told the call was not run and asked again, and if it still insists at the fifth the turn ends with a message that says so</small></span></label>
+    <label class="tog"><input type="checkbox" id="echo" class="nodirty"><span><b>Thinking that goes round</b><small>catches thinking that says the same things again with a few words changed, or a whole paragraph again, after a few hundred words instead of at the cap on thinking (about 40,000 tokens). It is cut where the second copy begins and the reply is asked again from the clean part before it, without thinking. Needs the Loop guard. Only plain English is looked at: code and tables that repeat are left alone</small></span></label>
+    <label class="tog"><input type="checkbox" id="looplow" class="nodirty"><span><b>After a loop, ask again with thinking one level lower</b><small>Normally a loop in the thinking (caught by the Loop guard or by Thinking that goes round) is asked again without thinking. Ticked: it is asked again with thinking ON, one level lower (xhigh becomes medium, medium becomes low), a new seed and the penalty against repeating, with nothing added to your chat. If that try loops again, the next one goes without thinking, so you always get an answer. On a long chat the first try reads the chat once more (the sentence about the effort at the front of the prompt changes), as asking again without thinking does. Off = the old way. Applies from the next request. The Failures page says for each repair how it was asked again.</small></span></label>
+    <label class="tog"><input type="checkbox" id="stepdown" class="nodirty"><span><b>Medium effort after a repair</b><small>For the 27B. After a reply was asked again with thinking off, the rest of that turn (until you write your next message) is asked at medium effort instead of the effort your tool sets, xhigh. At xhigh the engine writes a sentence about the effort at the very front of the prompt, and it cannot write it for a request with thinking off, so every repair makes it read the whole chat again (about 100 to 160 seconds on a chat of 100,000 to 140,000 tokens) and the request after the repair reads the whole chat once more. Medium has no such sentence, so the repair and the requests after it begin with the same words and the engine keeps what it has read. The price: the model thinks a little less for the rest of that turn, and the first request after your next message reads the whole chat once more. So it pays from the second repair in one turn (a long job); after a single repair it only moves the read to your next message. It acts only on a chat of 30,000 tokens or more: a smaller chat is read again in seconds, and the box would only take effort from a chat that did not need it. Off: every request goes to the engine as your tool wrote it</small></span></label>
+    <label class="tog"><input type="checkbox" id="stepoff" class="nodirty"><span><b>No thinking after a repair</b><small>For the 27B. After a reply was asked again with thinking off, the rest of that turn (until you write your next message) is asked with thinking off too, from the start. On a chat of more than 130,000 tokens, in the test run of 3 and 4 November, 12 of 36 requests with thinking on wrote their whole limit (36,000 to 48,000 tokens, about three minutes) and gave no answer; the reply was thrown away, the repair asked again with thinking off, and the engine read the whole chat again (about 165 seconds) for each of the two. With this box the request after a repair is asked as the repair was: the engine keeps the chat, a tool call comes back in seconds, and no thinking is written that is thrown away. The price: no thinking for the rest of that turn, also when it would have worked. It acts only on a chat of 100,000 tokens or more: below that, in the same run, 1 of 136 requests with thinking on wrote its whole limit with no answer, so there thinking works and the box would only take it away. If "Medium effort after a repair" is ticked too, this one wins from 100,000 tokens and Medium effort acts from 30,000 to 100,000. Off: every request goes to the engine as your tool wrote it</small></span></label>
+    <label class="tog"><input type="checkbox" id="think" class="nodirty"><span><b>Thinking-only and empty replies</b><small>a reply with thinking and no answer, or with nothing at all, is asked again without thinking. A request that allows only 8 tokens or fewer on a chat longer than 8,192 tokens is left alone: asking again would read the whole chat again for nothing</small></span></label>
+    <label class="tog"><input type="checkbox" id="histclean" class="nodirty"><span><b>Failed thinking stays out of the next request</b><small>when a reply was asked again, what you were shown of the failed try is not sent on with the chat when your tool sends it back: the engine does not read it a second time and it does not fill the window. Your tool still shows it</small></span></label>
+    <label class="tog"><input type="checkbox" id="tools" class="nodirty"><span><b>Tool calls</b><small>a tool call that is invalid, cut off halfway, lost inside the thinking or written out as plain text is caught and asked again, hidden</small></span></label>
+    <label class="tog"><input type="checkbox" id="summ" class="nodirty"><span><b>Summaries</b><small>a cut-off or oversized summary is asked again, tighter with every name and number kept; summaries are always held until complete</small></span></label>
+    <label class="tog"><input type="checkbox" id="sumcond" class="nodirty"><span><b>Summaries of any size</b><small>a conversation far larger than the context window is read in pieces and folded into one summary, so nothing is cut out of the middle and any length works. A conversation only a little too long is trimmed instead. Costs one extra read per piece.</small></span></label>
+    <label class="tog"><input type="checkbox" id="sumpin" class="nodirty"><span><b>Pinned facts in summaries</b><small>your own messages, the commands that ran and the error lines are copied word for word from the conversation to the end of every summary and carried through the next ones, so a summary cannot paraphrase them away. Measured through this proxy on 8 summaries in a row (one run each): 99 % of planted facts and 75 % of test questions answerable, against 94 % and 64 % without them (thinking on in both).</small></span></label>
+    <label class="tog"><input type="checkbox" id="sumnt" class="nodirty"><span><b>Summaries without thinking</b><small>on (default): a summary request that does not say whether to think is sent with thinking off. With the pinned facts on, that was measured on 8 summaries in a row: 97-99 % of planted facts and 75 % of test questions answerable in 27 s and about 19,500 characters per summary, against 87-96 %, 75 %, 73-127 s and about 40,000 characters with thinking. Without the pinned facts thinking matters (68 % of questions answerable, against 46 %), so turn this off if you turn the pinned facts off. A cut-off answer is always asked again without thinking. A client that chooses is left alone.</small></span></label>
+    <label class="tog"><input type="checkbox" id="clamp" class="nodirty"><span><b>Too-long answer limit</b><small>when prompt + max_tokens exceed the window, the limit is lowered to what fits and the request retried</small></span></label>
+    <label class="tog"><input type="checkbox" id="buffer" class="nodirty"><span><b>Hold whole answers (strict)</b><small>every repair is invisible; tokens arrive only when the answer is complete</small></span></label>
+    <label for="summax">Summary size limit (characters, 0 = off)</label>
+    <input id="summax" type="number" min="0" step="500" class="nodirty">
+    <label for="runcap">Stop thinking that has no answer after (tokens, 0 = off)</label>
+    <input id="runcap" type="number" min="0" step="1000" class="nodirty">
+    <label for="lowerstyle">How the second try after a loop or a cap stop is worded</label>
+    <select id="lowerstyle" class="nodirty"><option value="">standard: a note at the end of the chat</option><option value="ownvoice">its own thoughts handed back as its own turn</option><option value="continue">its own thoughts, carried on by the engine (the continue engine only)</option><option value="message">a follow-up message in the rules, its thoughts handed back under it</option></select>
+    <small class="hint">A streamed reply that has thought this long with no answer and no tool call is stopped there and asked again without thinking, the way a thinking-only reply is. The default is 40,000: the longest reply that worked on 3 November wrote 32,608 tokens, and the two that never answered ran 97,432 and 100,000 tokens (7 and 11 minutes). A reply that comes whole, not streamed, cannot be cut early. The size is counted by the engine while it writes (the 27B engine has the count call); an engine without it is estimated at 4 characters a token, and this model on that kind of task writes closer to 2.5.</small>
+    <small class="hint">Used when "After a loop, ask again with thinking one level lower" is ticked. Standard: the second try gets a short note at the end of the chat. Its own thoughts: the thinking that was clean up to the loop or the cap goes back to the model as its own turn, closed with a sentence that says it was repeating and must act now, so it keeps its plan and the chat is not changed for it (needs no engine change). The last one asks the engine to carry that turn on instead of starting a new one, and works only on the continue engine. Applies from the next request.</small>
+  </section>
+
+  <section class="wide" id="trysec" data-tab="use">
+    <h2>Try it</h2>
+    <div class="try">
+      <input id="tryprompt" type="text" class="nodirty" aria-label="Ask the model something" placeholder="Start the model, then ask it something here" disabled maxlength="2000">
+      <button id="btry" class="go start" type="button" disabled>Send</button>
+    </div>
+    <div id="trymeta" class="msg"></div>
+    <div id="tryanswer" aria-live="polite"></div>
+    <small class="hint">It goes through this launcher the way your own tool's question would: the same address, the same key.</small>
+  </section>
+
+  <section id="usesec" data-tab="use">
+    <h2>Connect your tool</h2>
+    <label class="tog"><input type="checkbox" id="lan" class="nodirty"><span><b>Other computers on my network can use it</b><small id="lannote"></small></span></label>
+    <div id="lanbox" class="kv"></div>
+    <div class="kv"><span>Address on this computer</span><span><code id="base"></code></span><span>Model id</span><span><code id="mid"></code></span><span>Context window</span><span id="win"></span><span>API key</span><span id="apikeyline" class="keyline"></span></div>
+    <h3 style="margin:18px 0 6px;font-size:14px">pi</h3>
+    <div id="pistat" class="kv"></div>
+    <div class="row" style="margin-top:10px">
+      <div><label for="maxtok">Max answer tokens (pi)</label><input id="maxtok" type="number" min="256" step="1024" placeholder="auto"></div>
+      <button id="bpisetup" class="go start" style="flex:2;align-self:flex-end">Set up pi on this computer</button>
+    </div>
+    <div id="pisetupmsg" class="msg" style="white-space:pre-line"></div>
+    <small class="hint">One click: adds pi's provider for this model (true window, reasoning on, Qwen's thinking format), sets pi's compaction reserve and installs the compaction repair extension. Your other providers and settings are not touched; a file it changes gets a dated backup. Restart pi afterwards; click again after you change the window or the model.</small>
+    <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--dim);font-size:12px">What the repair extension does</summary>
+      <small class="hint">It writes summaries in chunks that fit the real window, checks every summary, keeps your messages, commands and error lines word for word and never stores a cut-off one. On an 8-summary test: 82 % of questions answerable (stock pi 68 %), every heading kept, 36 s per summary instead of 134 s. The compaction reserve is an eighth of the window, 16,384 to 32,768 (pi's own default is 16,384).</small>
+    </details>
+    <label style="margin-top:16px">pi on ANOTHER computer: run this one line there (it needs Node, which pi needs too)</label>
+    <div class="row" style="align-items:center"><code id="pionecmd" style="flex:1;word-break:break-all"></code><button id="bpicopy1" class="sec small">Copy</button></div>
+    <label style="margin-top:8px">The same in Windows PowerShell</label>
+    <div class="row" style="align-items:center"><code id="piwincmd" style="flex:1;word-break:break-all"></code><button id="bpicopy2" class="sec small">Copy</button></div>
+    <small class="hint" id="pionehint"></small>
+    <small class="hint">Runs the same three things on that computer, from this launcher (the address in the line is the one that computer reaches it by). It never carries an API key: if this launcher has one, put <code>STARLIGHT_API_KEY=&lt;the key&gt;</code> in front of <code>node</code>. Safe to run again.</small>
+    <details style="margin-top:14px"><summary style="cursor:pointer;color:var(--dim)">Only one part of it, on this computer</summary>
+      <div class="row" style="margin-top:10px">
+        <button id="bpi" class="sec" style="flex:1">Add to pi (models.json)</button>
+      </div>
+      <div id="pimsg" class="msg"></div>
+      <small class="hint">Adds only the provider <code>starlight-launcher</code>. Your other providers are not touched; a dated backup is written first.</small>
+      <div class="row" style="margin-top:14px">
+        <div style="flex:3"><label>Compaction repair for pi</label><div id="extstat" class="kv" style="min-height:1.4em"></div></div>
+        <button id="bext" class="sec" style="flex:2;align-self:flex-end">Install</button>
+        <button id="bextx" class="sec" style="flex:1;align-self:flex-end">Remove</button>
+      </div>
+      <div id="extmsg" class="msg"></div>
+      <small class="hint">One file in <code>~/.pi/agent/extensions/</code>. Restart pi after installing or removing it.</small>
+    </details>
+  </section>
+
+  <section data-tab="look" id="looksec">
+    <h2>Look</h2>
+    <div class="row">
+      <div><label for="sktheme">Colours</label><select id="sktheme" class="nodirty"><option value="dark">galaxy (stock)</option><option value="sakura">sakura</option><option value="light">light</option></select></div>
+      <div><label for="skbg">Background picture</label><select id="skbg" class="nodirty"></select></div>
+    </div>
+    <div class="row">
+      <div><label for="skdim">Background darkening</label><input id="skdim" class="nodirty" type="range" min="0" max="0.9" step="0.05"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="skfile" class="nodirty" type="file" accept=".png,.jpg,.jpeg,.gif,.webp,.avif,.svg,image/*" style="flex:3" aria-label="Add a background picture">
+      <button id="bskup" class="sec" style="flex:1">Add picture</button>
+    </div>
+    <div id="skmsg" class="msg"></div>
+    <div id="skgal" class="gal"></div>
+    <small class="hint" id="skhint">Your own pictures go in the gallery: add them here or copy files into the skins folder.</small>
+  </section>
+
+  <section class="wide bb" id="benchsec" data-tab="measure">
+    <h2>Benchmark</h2>
+    <div id="bbtool" class="hint" style="margin:0 0 6px"></div>
+    <div class="row">
+      <label class="tog"><input type="checkbox" id="b_decode" class="nodirty"><span><b>Decode speed</b><small>one request at a time on eight kinds of work: code, reasoning, prose, JSON, file edits, summaries and more</small></span></label>
+      <label class="tog"><input type="checkbox" id="b_prefill" class="nodirty"><span><b>Prompt processing</b><small>how fast a prompt is read, at growing prompt sizes</small></span></label>
+      <label class="tog"><input type="checkbox" id="b_conc" class="nodirty"><span><b>Several at once</b><small>1, 2, 4 and 8 requests together. It only shows a gain if the engine takes several at once; otherwise the extra ones wait.</small></span></label>
+    </div>
+    <div class="row">
+      <div><label for="b_mode">Length</label><select id="b_mode" class="nodirty"><option value="quick">Quick check (5 passes)</option><option value="full">Full run (20 passes)</option><option value="custom">Choose the passes</option></select></div>
+      <div id="b_passescell"><label for="b_passes">Passes per kind of work</label><input id="b_passes" class="nodirty" type="number" min="1" max="1000"></div>
+      <div style="flex:2"><label for="b_depths">Prompt sizes (tokens, comma separated; empty = 2000, 8000, 16000, 32000, 64000)</label><input id="b_depths" class="nodirty" type="text" placeholder="2000,8000,16000,32000,64000"></div>
+    </div>
+    <div class="row">
+      <div style="flex:2"><label for="b_cats">Kinds of work (comma separated; empty = all: chat, code, file_edit, json, math, prose, reasoning, summarization)</label><input id="b_cats" class="nodirty" type="text" placeholder="all"></div>
+      <div style="flex:2"><label for="b_label">Name for this run</label><input id="b_label" class="nodirty" type="text" maxlength="60" placeholder="e.g. IQ-A, MTP 3, q4"></div>
+    </div>
+    <div class="hint" id="b_samp"></div>
+    <div class="row" style="margin-top:10px"><button id="bbrun" class="go start" style="flex:1">Run benchmark</button><button id="bbstop" class="go stop" style="flex:1">Stop</button></div>
+    <div id="bbmsg" class="msg"></div>
+    <div id="bbrunbox"></div>
+    <div id="bbres"></div>
+    <h2 style="margin-top:16px">Earlier runs</h2>
+    <div id="bbhist"></div>
+    <div class="row" style="margin-top:8px"><button id="bbcmp" class="sec" style="flex:0 0 auto">Compare the two ticked runs</button></div>
+    <pre id="bbcmptext" style="display:none;margin-top:8px"></pre>
+    <small class="hint">Speeds are only true on an idle engine: do not use your tools while a run is going (the run notes how many requests of yours it shared the engine with). The benchmark talks to the engine directly, not through the repairing proxy. Built in: nothing to install. It sends BetterBench's own 29 prompts (corpus v1) with BetterBench's settings and weights, and the results file has its layout, so a number here and a number from BetterBench's own runs are measured the same way. Every run is kept in <span id="bbdir">a folder next to the config file</span> (the results file, the progress log); Results file saves one.</small>
+  </section>
+
+  <section class="wide" id="rqsec" data-tab="measure">
+    <h2>Requests, live</h2>
+    <div class="kv" id="rqsum" style="margin-bottom:8px"></div>
+    <div id="rqchart" style="margin-bottom:8px"></div>
+    <div class="rqscroll" tabindex="0" role="region" aria-label="the requests, the newest first"><table><thead><tr><th>time</th><th>who</th><th class="n">prompt (from the cache)</th><th class="n">written</th><th class="n">first token (ms)</th><th class="n">prompt tok/s</th><th class="n">decode tok/s</th><th class="n" title="the share of the tokens the model drafted ahead (MTP or DFlash2) that the model kept">acceptance (%)</th><th class="n">tokens per round</th><th>look-ahead</th><th>ended</th></tr></thead><tbody id="rqrows"></tbody></table></div>
+    <div id="rqempty" class="msg" style="color:var(--dim)"></div>
+    <small class="hint">One row for every request the engine finished, with the engine's own numbers: how long until the first token, how fast the prompt was read, how fast the answer was written, and the acceptance: how many of the tokens the model drafted ahead (MTP or DFlash2) it kept. A dash means the engine did not say. The 27B engine's numbers are read from its log, so every request is listed whoever sent it. The Flash program gives them in the usage of its answers: a request that is not streamed always has them, a streamed one when the client asked for the usage. The last 200 requests are kept in memory and nothing is written to disk.</small>
+  </section>
+
+  <section class="wide" id="failsec" data-tab="measure">
+    <h2>Failures (what the model produced, and when)</h2>
+    <div id="failsum" class="row" style="margin-bottom:8px"></div>
+    <div class="tscroll" id="failscroll" tabindex="0" role="region" aria-label="the failures, the newest first"><table><thead><tr><th>time</th><th>what went wrong</th><th>what the proxy did</th><th>request</th></tr></thead><tbody id="fails"></tbody></table></div>
+    <div id="failempty" class="msg" style="color:var(--dim)"></div>
+    <small class="hint">Every broken answer is kept here, repaired or not: a tool call that was cut off or broken, a reply that was only thinking, a loop, an empty reply, a cut-off summary. Click a row to read exactly what the model wrote. The same records are saved in a file: <a id="failfile" href="/launcher/failures.jsonl" style="color:var(--acc)">download the failure log</a>. Only the model's output and the request settings are kept, never your prompt.</small>
+  </section>
+
+  <section class="wide" id="proxysec" data-tab="measure">
+    <h2>What the proxy has done</h2>
+    <div class="kv" id="counts" style="margin-bottom:8px"></div>
+    <div class="tscroll" id="eventscroll" tabindex="0" role="region" aria-label="what the proxy has done, the newest first"><table><thead><tr><th>time</th><th>request</th><th>what</th><th>detail</th></tr></thead><tbody id="events"></tbody></table></div>
+  </section>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let dirty = false, loaded = false;
+const api = (path, body) => fetch('/launcher/api/' + path, {method: body === undefined ? 'GET' : 'POST', headers: {'Content-Type':'application/json','X-Launcher':'1'}, body: body === undefined ? undefined : JSON.stringify(body)}).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error((j.error && j.error.message) || r.statusText); return j; });
+const say = (el, text, ok) => { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+document.querySelectorAll('input:not(.nodirty),select:not(.nodirty)').forEach(e => e.addEventListener('input', () => dirty = true));
+
+let gpuSel = [], gpuSig = '', modelSig = '', noteSig = '', depSig = '', drafterSig = '', chipSig = '';
+const chosen = () => (((lastState || {}).models) || []).find(m => m.path === $('model').value) || null;
+const cardsBy = (m, target) => (m && m.cards_by && m.cards_by[target || '']) || null;
+const isFlash = () => { const m = chosen(); return !!m && m.family === 'flash'; };
+const flashTwo = () => !!(((lastState || {}).engine_caps) || {}).tensor_split && ((lastState && lastState.engine_vendor) || '') === 'nvidia';
+const oneCard = () => isFlash() && !flashTwo() && !cardsBy(chosen(), cardTarget());
+const FAMNAME = {'27b': 'Qwen 27B', flash: 'Qwen Flash'};
+const KVNAME = {q4_0: 'q4 (q4_0): smallest cache, longest window', q4: 'q4: smallest cache, longest window', int8: 'int8: higher quality', bf16: 'bf16: highest quality', q8: 'q8: higher quality', f16: 'f16: highest quality',
+  kvarn_k3v3: 'kvarn 3/3 (kvarn_k3v3): smaller than q4', kvarn_k4v2: 'kvarn 4/2 (kvarn_k4v2)', kvarn_k4v4: 'kvarn 4/4 (kvarn_k4v4)', kvarn_k5v4: 'kvarn 5/4 (kvarn_k5v4)', nvfp4: 'nvfp4'};
+const KVWORDS = {
+  q4_0: 'q4: the smallest cache, so the longest window. The default.',
+  q4: 'q4: the smallest cache, so the longest window. The default.',
+  int8: 'int8: a higher-quality cache (8 bits per value). About twice the memory of q4 per token, so the window is about half as long.',
+  q8: 'q8: a higher-quality cache (8 bits per value). About twice the memory of q4 per token, so the window is shorter.',
+  bf16: 'bf16: the highest-quality cache (16 bits per value). About three and a half times the memory of q4 per token: the shortest window.',
+  f16: 'f16: the highest-quality cache (16 bits per value). About three and a half times the memory of q4 per token: the shortest window.',
+  kvarn_k3v3: 'kvarn 3/3: a cache smaller than q4 (NVIDIA cards only): a longer window than q4, a little less exact.'};
+const kvListFor = m => { const base = (m && m.kv) || [], extra = (m && m.kv_vendor && engVendor() && m.kv_vendor[engVendor()]) || []; return base.concat(extra.filter(k => !base.includes(k))); };
+const kvOffered = (s, m) => { const o = s.kv_offer; return o && o.model === m.path && o.kv && o.kv.length ? o.kv : kvListFor(m).slice(0, 1); };
+const kvShown = (offered, held, declared) => !held || offered.includes(held) || !declared.includes(held) ? offered : offered.concat([held]);
+const SPECNAME = {dflash2: 'Fast: DFlash2 drafter (pictures on every start with a measured window; the window is smaller with pictures on)', mtp: 'MTP (the model drafts ahead with its own head; pictures on one card or two)', off: 'Plain: no speed-up'};
+const MAKER = {amd: 'AMD', nvidia: 'NVIDIA'};
+let lastState = null, drawnSpec = '', ramOrig = null;
+const parseCards = t => t.split(',').map(x => x.trim()).filter(x => /^\d+$/.test(x)).map(Number).filter((v, i, a) => a.indexOf(v) === i);
+const engVendor = () => (lastState && lastState.engine_vendor) || '';
+function effectiveSel() {
+  if (gpuSel.length) return gpuSel.slice();
+  const mine = ((lastState && lastState.gpus) || []).filter(g => g.vendor === engVendor()).sort((a, b) => a.index - b.index);
+  if (!mine.length) return [];
+  const by = cardsBy(chosen(), mine[0].target);
+  if (by && by.length === 1) return mine.filter(g => (g.target || '') === (mine[0].target || '')).slice(0, by[0]).map(g => g.index);
+  return [mine[0].index];
+}
+const cardTarget = () => {
+  const s = lastState; if (!s) return '';
+  const v = engVendor(), sel = gpuSel.length ? gpuSel : null, mine = (s.gpus || []).filter(g => g.vendor === v).sort((a, b) => a.index - b.index);
+  const g = (sel && mine.find(x => sel.includes(x.index))) || mine[0];
+  return (g && g.target) || '';
+};
+const cardCount = () => Math.max(1, effectiveSel().length);
+const hasEngine = (m, vendor, target) => !vendor || !lastState || (lastState.engines || []).some(e => e.family === m.family && (!e.vendor || e.vendor === vendor) && (!e.target || !target || e.target === target));
+const targetCards = (vendor, target) => ((lastState && lastState.gpus) || []).filter(g => g.vendor === vendor && (g.target || '') === (target || '')).length;
+const usableOn = (m, vendor, n, target) => {
+  if (!m) return false;
+  const by = cardsBy(m, target), need = by ? Math.min(...by) : (m.min_cards || 1), have = by ? Math.max(n, targetCards(vendor, target)) : n;
+  const madeFor = !(m.targets && m.targets.length) || !target || m.targets.includes(target);
+  return (!m.vendor || !vendor || m.vendor === vendor) && madeFor && need <= have && hasEngine(m, vendor, target);
+};
+function cardName() {
+  const s = lastState; if (!s) return 'the card';
+  const v = engVendor(), names = effectiveSel().map(i => ((s.gpus || []).find(g => g.vendor === v && g.index === i) || {}).name).filter(Boolean);
+  return names.length ? names.join(' + ') : (v ? MAKER[v] + ' cards' : 'the card');
+}
+function gpuTicks() {
+  const v = engVendor(), sel = effectiveSel();
+  document.querySelectorAll('#gpulist input').forEach(c => { c.checked = c.dataset.v === v && sel.includes(Number(c.dataset.i)); c.closest('label').classList.toggle('on', c.checked); });
+  if (document.activeElement !== $('gputext')) $('gputext').value = gpuSel.join(',');
+}
+const gpuTooSmall = g => g.total_mb > 0 && g.total_mb < 2048;
+const gpuSize = g => g.total_mb < 4096 ? (g.total_mb / 1024).toFixed(1) + ' GB' : (g.total_mb / 1024).toFixed(0) + ' GB';
+function gpuDraw(s) {
+  const all = s.gpus || [];
+  const sig = JSON.stringify(all.map(g => [g.vendor, g.index, g.name, g.total_mb]));
+  const key = g => g.vendor + '-' + g.index;
+  if (sig !== gpuSig) {
+    gpuSig = sig;
+    const box = $('gpulist'); box.textContent = '';
+    for (const g of all) {
+      const nm = el('b', '', g.name); nm.appendChild(el('span', 'mk', MAKER[g.vendor] || g.vendor));
+      const t = el('span'); t.append(nm, el('small', '', 'card ' + g.index + ' · ' + gpuSize(g) + (gpuTooSmall(g) ? ' · too small to run a model' : '')));
+      const u = el('small', '', ''); u.dataset.used = key(g); t.appendChild(u);
+      const lab = el('label', 'gpu'), cb = el('input'); cb.type = 'checkbox'; cb.dataset.i = g.index; cb.dataset.v = g.vendor;
+      cb.onchange = () => cardPick(g, cb.checked);
+      if (gpuTooSmall(g)) { cb.disabled = true; lab.style.opacity = '0.55'; }
+      lab.append(cb, t); box.appendChild(lab);
+    }
+    if (!all.length) box.appendChild(el('div', 'hint', 'No card list available (nvidia-smi / rocm-smi not found or not answering). Type the card numbers under Advanced and choose the engine program there.'));
+  }
+  gpuTicks();
+  for (const g of all) { const u = document.querySelector('#gpulist small[data-used="' + key(g) + '"]'); if (u) u.textContent = g.used_mb >= 0 ? 'in use now: ' + (g.used_mb / 1024).toFixed(1) + ' GB' : ''; }
+}
+async function cardPick(g, on) {
+  const s = lastState; if (!s) return;
+  const tg = g.target || '', m = chosen(), fixedNow = cardsBy(m, tg);
+  const same = (s.gpus || []).filter(x => x.vendor === g.vendor && (x.target || '') === tg).map(x => x.index).sort((a, b) => a - b);
+  let sel = engVendor() === g.vendor ? effectiveSel() : [];
+  if (fixedNow && fixedNow.length === 1 && !on) { gpuTicks(); return; }
+  if (fixedNow && fixedNow.length === 1) sel = same.slice(0, fixedNow[0]);
+  else sel = on ? (oneCard() ? [g.index] : sel.concat(g.index)) : sel.filter(v => v !== g.index);
+  sel = sel.filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
+  if (on && isFlash() && flashTwo() && sel.length > 2) sel = [sel.find(v => v !== g.index), g.index].sort((a, b) => a - b);
+  if (!sel.length) { gpuTicks(); return; }
+  const body = {cards: {vendor: g.vendor, target: tg || undefined, devices: sel}};
+  const ok = (s.models || []).filter(x => !x.hidden && usableOn(x, g.vendor, sel.length, tg));
+  let pick = null;
+  if (!m && ok[0]) pick = ok[0];
+  else if (m && !usableOn(m, g.vendor, sel.length, tg)) pick = ok.find(x => x.family === m.family) || ok[0] || null;
+  if (pick) { body.model = pick.path; const f = cardsBy(pick, tg); if (f && f.length === 1) body.cards.devices = same.slice(0, f[0]); }
+  await applyNow(body);
+}
+async function applyNow(patch) {
+  try { await api('config', patch); say($('msg'), '', true); } catch (e) { say($('msg'), e.message, false); }
+  engSig = ''; modelSig = ''; noteSig = '';
+  await refresh();
+}
+$('gputext').addEventListener('input', () => { gpuSel = parseCards($('gputext').value); dirty = true; gpuTicks(); });
+
+let engSig = '';
+function engDraw(s) {
+  const m = chosen(), fam = m ? m.family : '', mv = m ? (m.vendor || '') : '';
+  const tg = typeof cardTarget === 'function' ? cardTarget() : '';
+  const all = (s.engines || []).filter(e => (!fam || e.family === fam) && (!mv || !e.vendor || e.vendor === mv) && (!e.target || !tg || e.target === tg)), cur = s.config.engine.bin || '';
+  const list = all.filter(e => e.latest || e.path === cur);
+  const caps = s.engine_caps || {}, need = (m && m.needs) || [], missing = cur ? need.filter(n => !(caps.formats || []).includes(n)) : [];
+  const curE = (s.engines || []).find(e => e.path === cur), latest = curE ? (s.engines || []).find(e => e.latest && e.family === curE.family && e.vendor === curE.vendor && (e.target || '') === (curE.target || '') && e.path !== cur) : null;
+  const notice = missing.length
+    ? 'This engine program cannot open this model: it was built without ' + missing.join(', ') + '. ' + (latest && latest.fits ? 'The latest program that can is ' + latest.label + '.' : 'No program that can was found next to the launcher or in ~/artifacts_bin.')
+    : (latest && curE && !curE.latest ? 'This is not the latest engine program. The latest for these cards is ' + latest.label + '.' : '');
+  const noticeBtn = latest && (missing.length ? latest.fits : curE && !curE.latest) ? latest.path : '';
+  const said = notice || s.engine_note || '';
+  const sig = JSON.stringify([list.map(e => e.path), cur, fam, mv, said, noticeBtn, s.engine_note || '']); if (sig === engSig) return; engSig = sig;
+  const sel = $('engbin'); sel.textContent = '';
+  if (!cur) { const o = el('option', '', list.length ? 'Choose the engine program for your cards...' : 'No engine program found'); o.value = ''; sel.appendChild(o); }
+  const groups = {amd: 'AMD cards', nvidia: 'NVIDIA cards', '': 'Maker not recognised'};
+  for (const v of ['amd', 'nvidia', '']) {
+    const items = list.filter(e => e.vendor === v); if (!items.length) continue;
+    const g = el('optgroup'); g.label = groups[v];
+    for (const e of items) {
+      const when = new Date(e.modified).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+      const o = el('option', '', (fam ? '' : (FAMNAME[e.family] || e.family) + ': ') + e.label + (e.latest ? '  ·  LATEST' : (e.fits ? '' : '  ·  cannot open every model on the list')) + '  ·  ' + when + '  ·  ' + e.size_mb.toFixed(0) + ' MB'); o.value = e.path; g.appendChild(o);
+    }
+    sel.appendChild(g);
+  }
+  if (cur && !list.some(e => e.path === cur)) { const o = el('option', '', cur); o.value = cur; sel.appendChild(o); }
+  sel.value = cur;
+  $('engmoved').textContent = s.engine_note || ''; $('engmoved').style.display = s.engine_note ? '' : 'none';
+  $('engnew').style.display = said ? '' : 'none';
+  $('engnewtxt').textContent = said; $('bengnew').style.display = noticeBtn ? '' : 'none'; $('bengnew').dataset.path = noticeBtn;
+  $('enghint').textContent = list.length ? 'Only the newest engine program of each maker for the chosen model is listed (older ones stay in the folder and are not offered). Changing the program changes which cards are shown below.' : 'No engine program for ' + (FAMNAME[fam] || 'a model') + ' was found next to the launcher, in ~/artifacts_bin or on PATH. Put one there, or add its folder as "engine_dirs" in the launcher config (' + (s.engine_dirs || []).join(', ') + ').';
+}
+$('bengnew').onclick = async () => {
+  try { await api('config', {engine_bin: $('bengnew').dataset.path}); say($('engmsg'), '', true); } catch (e) { say($('engmsg'), e.message, false); }
+  engSig = ''; gpuSig = ''; await refresh();
+};
+$('engbin').onchange = async () => {
+  try { await api('config', {engine_bin: $('engbin').value}); say($('engmsg'), '', true); } catch (e) { say($('engmsg'), e.message, false); }
+  engSig = ''; gpuSig = ''; await refresh();
+};
+
+const carVal = () => !$('caron').checked ? 'off' : $('carstr').value.trim();
+const keepVal = () => !$('keepon').checked ? 'off' : ($('keepstr').value.trim() || 'on');
+const keepVal27 = () => !$('keepon27').checked ? 'off' : ($('keepstr27').value.trim() || '0.15');
+const dkeepVal = () => !$('dkeepon').checked ? '' : ($('dkeepstr').value.trim() || 'on');
+const stochVal = () => !$('stochon').checked ? 'off' : $('stochstr').value.trim();
+function form() {
+  const n = (id) => $(id).value === '' ? undefined : Number($(id).value);
+  return {
+    model: $('model').value || undefined, max_context: n('ctx'), kv_dtype: $('kvdtype').value, spec: $('spec').value,
+    loop_passes: isFlash() ? (Number($('looppasses').value) || 1) : undefined,
+    loop1_draft: isFlash() && (Number($('looppasses').value) || 1) > 1 ? $('loop1draft').checked : undefined,
+    draft_tokens: n('draft'), sidecar: $('sidecar').value, embed_host: $('embedhost').checked, prefix_reuse: $('prefix').checked,
+    vision: $('vision').checked, ram_gib: ramBoxValue(), experts_gguf: $('expertsgguf').value.trim(), no_swap: $('noswap').checked, car: carVal(), spec_keep: keepVal(), spec_keep_serve: keepVal27(), dflash_keep: dkeepVal(), stoch_draft: stochVal(),
+    preserve_thinking: $('preserve').checked, repair_enabled: $('rep').checked, loop_guard: $('loop').checked, echo_guard: $('echo').checked, loop_lower: $('looplow').checked, lower_style: $('lowerstyle').value, step_down: $('stepdown').checked, step_off: $('stepoff').checked,
+    thinking_only: $('think').checked, history_clean: $('histclean').checked, tool_calls: $('tools').checked, summary: $('summ').checked, clamp: $('clamp').checked,
+    buffer_streams: $('buffer').checked, summary_max_chars: n('summax'), runaway_tokens: n('runcap'), summary_no_think: $('sumnt').checked,
+    summary_condense: $('sumcond').checked, summary_pins: $('sumpin').checked, devices: gpuSel.slice(), queue_wait_seconds: n('qwait'),
+    kv_host_tier: ($('tierrow').style.display === 'none' || isFlash()) ? undefined : $('kvtier').checked,
+    kv_host_tier_flash: ($('tierrow').style.display === 'none' || !isFlash()) ? undefined : $('kvtier').checked,
+    max_concurrency: $('lanescell').style.display === 'none' ? undefined : Number($('lanes').value) || 0,
+    idle_lane_ttl_minutes: $('idlettlcell').style.display === 'none' ? undefined : $('idlettl').value.trim(),
+    chat_ram_mib: $('chatramcell').style.display === 'none' || $('chatram').disabled ? undefined : Number($('chatram').value) || 0,
+  };
+}
+const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
+const setSel = (sel, v, rebuilt) => { if (rebuilt || document.activeElement !== sel) sel.value = v; };
+const SPECSHORT = {mtp: 'MTP', dflash2: 'DFlash2', off: 'no speed-up'};
+const SPECWORDS = {
+  dflash2: 'DFlash2: a small separate drafter file proposes the next words and the model checks them. The fastest way to write text; it reads pictures on the starts that have a measured window (one card or two, a file, a cache type and a drafter); with pictures on the window is smaller by what the picture part takes (the number is under the Pictures box).',
+  mtp: 'MTP: the model proposes the next words with its own extra head, nothing else to load. Slower than DFlash2; it reads pictures on one card and on two.',
+  off: 'No speed-up: the model writes one token at a time.'};
+function visionWords(sp, cards, vendor, caps, hasRow, fam) {
+  const c = caps || {};
+  const programReads = cards >= 2 ? (vendor === 'nvidia' && !!c.d2_pictures) : !!c.d2_pictures_one_card;
+  const off = sp === 'dflash2' && !(programReads && !!hasRow);
+  if (!off) return {off: false, text: fam === 'flash' ? 'lets the model read images; the picture file (mmproj-...gguf) has to sit next to the model file' : 'lets the model read images'};
+  if (cards >= 2 && vendor !== 'nvidia') return {off: true, text: 'not with DFlash2 on these cards: tick one card, or choose the MTP speed (Start tab) to read images'};
+  if (!programReads) {
+    if (cards < 2) return {off: true, text: 'not with DFlash2 on one card with this engine program (it reads pictures with DFlash2 on two cards only, or is older than that): Start tab, Advanced, Engine program: choose the one marked LATEST if there is a newer one, or tick both cards (NVIDIA), or choose the MTP speed (Start tab), to read images'};
+    return {off: true, text: 'not with this engine program (it is from before DFlash2 read pictures): Start tab, Advanced, Engine program: choose the one marked LATEST if there is a newer one, or choose the MTP speed (Start tab), to read images'};
+  }
+  return {off: true, text: 'not with this start: DFlash2 reads images only on the starts that have a measured window (this file, this cache type, this drafter, this many cards and chats; a window measured without images needs the q4_0 cache on one card, the one whose picture cost in tokens was measured); change them, or choose the MTP speed (Start tab)'};
+}
+function picturesCutWords(s) {
+  const cut = s.pictures_cut || 0;
+  return cut ? ' With pictures on the window is ' + cut.toLocaleString() + ' tokens smaller (the picture part takes ' + (s.pictures_mib || 66) + ' MiB of the card).' : '';
+}
+function ramBoxDraw(s) {
+  const rb = s.ram_box || {}, used = rb.used !== false, el = $('ramgib');
+  if (!ramOrig) ramOrig = { label: $('ramlabel').textContent, hint: $('ramhint').textContent };
+  el.style.display = used ? '' : 'none';
+  $('ramlabel').textContent = used ? ramOrig.label : 'System RAM for the engine';
+  $('ramhint').textContent = used ? ramOrig.hint : (rb.words || '');
+  if (used && el.dataset.mine !== '1') el.value = rb.shown || '';
+  $('ramdetect').style.display = used && rb.detected ? '' : 'none';
+}
+function ramBoxValue() {
+  const el = $('ramgib');
+  return el.dataset.mine === '1' ? el.value.trim() : '';
+}
+function ramBoxFill(stored, s) {
+  const el = $('ramgib'), mine = stored !== undefined && stored !== null && String(stored).trim() !== '' && String(stored).trim().toLowerCase() !== 'auto';
+  el.dataset.mine = mine ? '1' : '';
+  el.value = mine ? String(stored).trim() : ((s && s.ram_box && s.ram_box.shown) || '');
+}
+function ramBoxTyped() {
+  const el = $('ramgib');
+  el.dataset.mine = el.value.trim() === '' ? '' : '1';
+}
+function ramBoxDetect() {
+  const rb = (lastState && lastState.ram_box) || {};
+  if (!rb.detected) return;
+  const el = $('ramgib');
+  el.value = String(rb.detected); el.dataset.mine = '1'; dirty = true;
+}
+function ramPinMathDraw(s) {
+  const el = $('rammath'); if (!el) return;
+  const rb = s.ram_box || {};
+  el.textContent = (rb.used !== false && rb.math) ? rb.math : '';
+  el.style.display = el.textContent ? 'block' : 'none';
+}
+function deps(keep) {
+  const s = lastState; if (!s) return;
+  const e = s.config.engine, m = chosen();
+  const kvSel = $('kvdtype'), spSel = $('spec');
+  const offered = m ? kvOffered(s, m) : [], kvs = m ? kvShown(offered, e.kv_dtype, kvListFor(m)) : [], sps = m ? m.spec : [];
+  const wantKV = e.kv_dtype, wantSp = e.spec === '' ? 'off' : e.spec;
+  const sig = JSON.stringify([m ? m.path : '', kvs, sps]), depRebuilt = sig !== depSig;
+  if (depRebuilt) {
+    depSig = sig; kvSel.textContent = ''; spSel.textContent = '';
+    if (!m) { kvSel.appendChild(opt('', 'choose a model first')); spSel.appendChild(opt('', 'choose a model first')); }
+    for (const k of kvs) kvSel.appendChild(opt(k, (KVNAME[k] || k) + (offered.includes(k) ? '' : ' (kept from before: no measured window for this start)')));
+    for (const k of sps) spSel.appendChild(opt(k, SPECNAME[k] || k));
+  }
+  if (m) {
+    setSel(kvSel, kvs.includes(wantKV) ? wantKV : kvs[0], depRebuilt);
+    $('kvhint').textContent = (KVWORDS[kvSel.value] || '') + (offered.includes(kvSel.value) ? '' : ' No window was measured with this one for this start: the start says if it does not fit.') + ' Only cache types with a measured window for this file, these cards, this speed and this many chats are offered' + (offered.length > 1 ? '.' : ': there is no other one yet.');
+    setSel(spSel, sps.includes(wantSp) ? wantSp : sps[0], depRebuilt);
+  }
+  const sp = spSel.value, fam = m ? m.family : '';
+  if (!keep || sp !== drawnSpec) $('draft').value = sp === 'dflash2' ? (e.draft_tokens || 7) : (e.mtp_draft || 3);
+  { const qv = e.queue_wait_seconds || s.queue_wait_default || 60; if (document.activeElement !== $('qwait') && ($('qwait').value === '' || qwaitShown !== qv)) { $('qwait').value = qv; qwaitShown = qv; } }
+  drawnSpec = sp;
+  $('specrow').style.display = (sp === 'mtp' || sp === 'dflash2') ? '' : 'none';
+  $('sidecarcell').style.display = sp === 'dflash2' ? '' : 'none';
+  $('stochrow').style.display = (sp === 'dflash2' && fam !== 'flash') ? '' : 'none';
+  $('embedrow').style.display = fam === 'flash' ? 'none' : '';
+  $('ramrow').style.display = fam === 'flash' ? '' : 'none';
+  ramBoxDraw(s);
+  ramPinMathDraw(s);
+  $('expertsrow').style.display = fam === 'flash' ? '' : 'none';
+  $('carrow').style.display = fam === 'flash' ? '' : 'none';
+  $('keeprow').style.display = fam === 'flash' ? '' : 'none';
+  { const sk = e.spec_keep_serve || '', saved = sk !== '' && sk !== 'off'; $('keeprow27').style.display = (m && fam !== 'flash' && sp === 'mtp' && (!!(s.engine_caps || {}).spec_keep || saved)) ? '' : 'none'; }
+  { const dk = e.dflash_keep || '', savedD = dk !== ''; $('dkeeprow').style.display = (m && fam !== 'flash' && sp === 'dflash2' && (!!(s.engine_caps || {}).spec_keep || savedD)) ? '' : 'none'; }
+  $('visionrow').style.display = m ? '' : 'none';
+  const vw = visionWords(sp, cardCount(), engVendor(), s.engine_caps, !!s.pictures_row, fam);
+  $('vision').disabled = vw.off; if (vw.off) $('vision').checked = false;
+  $('visionhint').textContent = vw.text + (vw.off ? '' : picturesCutWords(s));
+  $('spechint').textContent = !m ? '' : (fam === 'flash' ? 'This model supports MTP only (its own prediction head); nothing else is offered.' : (SPECWORDS[sp] || '') + (m.spec_note ? ' ' + m.spec_note : ''));
+  loopDraw(s, m, fam, e, keep);
+  drafterHint();
+  if (oneCard() && gpuSel.length > 1) { gpuSel = gpuSel.slice(0, 1); gpuTicks(); }
+  { const by = cardsBy(chosen(), cardTarget()); if (by && by.length === 1 && gpuSel.length && gpuSel.length !== by[0]) { gpuSel = []; gpuTicks(); } }
+}
+$('model').onchange = () => applyNow({model: $('model').value});
+$('spec').addEventListener('change', () => applyNow({spec: $('spec').value}));
+$('looppasses').addEventListener('change', () => { const lp = Number($('looppasses').value) || 1; deps(true); applyNow({loop_passes: lp, loop1_draft: lp > 1 ? $('loop1draft').checked : false}); });
+$('loop1draft').addEventListener('change', () => applyNow({loop1_draft: $('loop1draft').checked}));
+
+function loopDraw(s, m, fam, e, keep) {
+  const cell = $('loopscell'), sel = $('looppasses'), h = $('loopshint'), row1 = $('loop1row'), cb1 = $('loop1draft');
+  if (!cell || !sel) return;
+  if (!m || fam !== 'flash') {
+    cell.style.display = 'none';
+    if (row1) row1.style.display = 'none';
+    return;
+  }
+  const caps = s.engine_caps || {}, adapters = s.loop_adapters || [];
+  const hasCap = !!caps.loop_adapter, hasAdapter = adapters.length > 0 || !!(e.loop_adapter);
+  cell.style.display = '';
+  const want = (e.loop_passes >= 1 && e.loop_passes <= 3) ? e.loop_passes : 1;
+  setSel(sel, String(want), !keep);
+  for (const o of sel.options) o.disabled = Number(o.value) > 1 && (!hasCap || !hasAdapter);
+  const lp = Number(sel.value) || 1;
+  if (cb1) {
+    if (!keep) cb1.checked = !!e.loop1_draft;
+    const canDraft = !!caps.loop1_draft && lp >= 2 && hasAdapter;
+    if (row1) row1.style.display = lp >= 2 ? '' : 'none';
+    cb1.disabled = !canDraft;
+    if (!canDraft && !keep && lp < 2) cb1.checked = false;
+  }
+  const why = !hasCap && e.bin ? 'This Flash engine build lacks --loop-adapter/--loop-passes; build or select the looped binary to enable 2–3 loops.'
+    : (!hasAdapter ? 'ckpt_final.safetensors was not found in your model folders (place under looped_qwen3_8_flash_next/ckpt_final.safetensors).'
+      : (lp > 1 ? 'Running layers 16..31 for ' + lp + ' recurrent passes with ckpt_final.safetensors (27B is unaffected).'
+        : '1 loop = stock Flash (no adapter overhead). Choose 2 or 3 loops for deeper reasoning without retraining.'));
+  if (h) h.textContent = why;
+}
+$('kvdtype').addEventListener('change', () => applyNow({kv_dtype: $('kvdtype').value}));
+$('kvtier').addEventListener('change', () => applyNow(isFlash() ? {kv_host_tier_flash: $('kvtier').checked} : {kv_host_tier: $('kvtier').checked}));
+$('showall').addEventListener('change', () => { modelSig = ''; if (lastState) liveDraw(lastState); });
+$('caron').addEventListener('change', () => { $('carstr').disabled = !$('caron').checked; });
+$('keepon').addEventListener('change', () => { $('keepstr').disabled = !$('keepon').checked; });
+$('keepon27').addEventListener('change', () => { $('keepstr27').disabled = !$('keepon27').checked; });
+$('dkeepon').addEventListener('change', () => { $('dkeepstr').disabled = !$('dkeepon').checked; });
+$('stochon').addEventListener('change', () => { $('stochstr').disabled = !$('stochon').checked; });
+
+function modelDraw(s) {
+  const e = s.config.engine, ms = s.models || [], cur = e.model || '', vendor = engVendor(), n = cardCount();
+  const showAll = $('showall').checked, tg = cardTarget(), fits = m => usableOn(m, vendor, n, tg), curM = ms.find(m => m.path === cur), OLD = 'Older and other files';
+  const vis = ms.filter(m => (showAll || !m.hidden) && (fits(m) || m.path === cur));
+  const hiddenN = ms.filter(m => m.hidden && fits(m)).length, sel = $('model');
+  const mm = (s.models_missing || []).filter(m => !m.hidden && fits(m)), gOf = m => m.hidden ? OLD : (m.original || m.group);
+  const sig = JSON.stringify([vis.map(m => [m.path, m.title, m.size_gb, m.min_cards, m.cards_by]), mm.map(m => [m.id, m.file, m.size_gb]), cur, showAll, ms.length, vendor, n, tg, (s.engines || []).length]);
+  const rebuilt = sig !== modelSig;
+  if (rebuilt) {
+    modelSig = sig; sel.textContent = '';
+    if (!cur) sel.appendChild(opt('', ms.length ? 'Choose a model...' : 'No supported model file found'));
+    const gs = []; for (const m of vis.concat(mm)) { const g = gOf(m); if (!gs.includes(g)) gs.push(g); }
+    gs.sort((a, b) => (a === OLD) - (b === OLD));
+    for (const gname of gs) {
+      const g = el('optgroup'); g.label = gname;
+      for (const m of vis.filter(x => gOf(x) === gname)) g.appendChild(opt(m.path, m.title + '  ·  ' + m.size_gb.toFixed(1) + ' GB' + (m.min_cards > 1 ? '  ·  needs ' + m.min_cards + ' or more cards' : '') + (fits(m) ? '' : '  ·  not for the ticked card')));
+      for (const m of mm.filter(x => gOf(x) === gname)) { const o = opt('missing:' + m.id, m.title + '  ·  ' + m.size_gb.toFixed(1) + ' GB  ·  not in your model folders (' + m.file + ')'); o.disabled = true; g.appendChild(o); }
+      sel.appendChild(g);
+    }
+    if (cur && !curM) sel.appendChild(opt(cur, cur + '  (not on the supported list)'));
+  }
+  setSel(sel, cur, rebuilt);
+  const checking = s.models_checking || 0;
+  $('modelmissing').textContent = (mm.length ? 'Not in your model folders (greyed in the list): ' + mm.map(m => m.title + ' (' + m.file + ')').join('; ') + '. Put the file in one of your model folders below (the name does not have to match: the page checks what is inside) and it appears here.' : '')
+    + (checking ? (mm.length ? ' ' : '') + checking + ' large file' + (checking === 1 ? ' is' : 's are') + ' still being checked against the list, one at a time; it can take a few minutes, and the list fills in as each one is done.' : '');
+  $('showallrow').style.display = (hiddenN > 0 || showAll) ? '' : 'none';
+  $('showalln').textContent = hiddenN + ' older or other file' + (hiddenN === 1 ? '' : 's') + ' for these cards ' + (hiddenN === 1 ? 'is' : 'are') + ' kept for comparison; they are not the file to use.';
+  const nsig = JSON.stringify([curM ? [curM.path, curM.note, curM.hidden] : null, vendor, n]);
+  if (nsig !== noteSig) {
+    noteSig = nsig; const note = $('modelnote'); note.textContent = '';
+    if (curM) {
+      if (curM.hidden) {
+        const better = ms.find(x => !x.hidden && fits(x) && x.family === curM.family), d = el('div', '', 'This is an older or other file, kept for comparison.');
+        d.style.color = 'var(--warn)';
+        if (better) { const b = el('button', 'sec small', 'Switch to ' + better.title); b.style.marginLeft = '8px'; b.onclick = () => applyNow({model: better.path}); d.appendChild(b); }
+        note.appendChild(d);
+      }
+      if (curM.note) note.appendChild(el('div', '', curM.note));
+    }
+  }
+}
+
+function drafterFill(s, cur) {
+  const sel = $('sidecar'), list = s.drafter_list || [], miss = s.drafter_missing || [], pk = list.find(d => d.picked);
+  const sig = JSON.stringify([list.map(d => [d.path, d.label, d.size_mb, d.build]), miss.map(d => [d.file, d.label]), cur, pk ? pk.path : '']);
+  const rebuilt = sig !== drafterSig;
+  if (rebuilt) {
+    drafterSig = sig; sel.textContent = '';
+    sel.appendChild(opt('', pk ? 'Recommended: ' + pk.label + '  ·  ' + pk.size_mb.toFixed(0) + ' MB' : 'No supported drafter file was found in the model folders'));
+    for (const d of list) if (!pk || d.path !== pk.path) sel.appendChild(opt(d.path, d.label + '  ·  ' + d.size_mb.toFixed(0) + ' MB'));
+    for (const d of miss) { const o = opt('missing:' + d.file, d.label + '  ·  not in your model folders (' + d.file + ')'); o.disabled = true; sel.appendChild(o); }
+    if (cur && !list.some(d => d.path === cur)) sel.appendChild(opt(cur, 'Other: ' + cur.split('/').pop() + '  (not measured with this file)'));
+  }
+  setSel(sel, (cur && !(pk && cur === pk.path)) ? cur : '', rebuilt);
+  drafterHint();
+}
+function drafterHint() {
+  const s = lastState; if (!s) return;
+  const list = s.drafter_list || [], miss = s.drafter_missing || [], v = $('sidecar').value, d = v ? list.find(x => x.path === v) : list.find(x => x.picked);
+  const notFound = miss.length ? ' Not in your model folders: ' + miss.map(x => x.label + ' (' + x.file + ')').join('; ') + '. Put the file and its .sidecar.bin in one of the model folders in step 2 and it appears here.' : '';
+  $('drafthint').textContent = (d ? d.note + (d.build ? ' (file: ' + d.build + ')' : '') : (v ? v : 'No drafter file of this model\'s list was found.')) + notFound;
+}
+$('sidecar').addEventListener('change', () => applyNow({sidecar: $('sidecar').value}));
+
+const lanesRule = () => {
+  const m = chosen();
+  const list = (m && m.family === 'flash' && (engVendor() === 'nvidia' || engVendor() === 'amd')) ? (lastState && lastState.flash_lanes_rules) : (lastState && lastState.lanes_rules);
+  return (list || []).find(r => r.cards === Math.min(2, cardCount()) && r.spec === ($('spec').value || 'off')) || null;
+};
+const lanesNow = () => { const r = lanesRule(); if (!r || r.max <= 1) return 1; return Number($('lanes').value) || r.auto || 1; };
+const lanesText = () => { const n = lanesNow(); return n + (n === 1 ? ' chat at once' : ' chats at once'); };
+const PICCHATS_ALONE = 'Measured on two cards: with pictures on, two chats that both have pictures make each other read their whole chat again on every turn (the engine takes a request with pictures on its own, with one memory for all of them), so their turns get slower as the chats grow; chats with text only keep their memory between turns. ';
+const PICCHATS_SPEED = 'Not used by this start: the launcher turns the engine\'s RAM copy on for MTP alone, the one speed it was measured with (27 October). On that day\'s engine, DFlash and Plain starts with two or more picture chats read each chat again from its start on every turn, about 2.8 times the time of the MTP drill; on this engine program that was not measured.';
+const PICCHATS_RAM = 'Measured on two cards with this speed (MTP) and 2, 3 and 4 chats, each turn adding a new picture: the launcher turns on the engine\'s RAM copy for several chats (1 GB of system RAM on each card for every chat: 4 GB in all for 2 chats, 6 GB for 3, 8 GB for 4), so each chat keeps its memory between turns and a turn reads again only its newest picture and about 450 tokens before it (2 chats, 16 turns: 73,980 of 543,686 prompt tokens read again, the first token after 6.2 to 7.1 seconds at every length; with 3 and 4 chats no turn read its chat again from the start either; without the copy every turn read the whole chat again, 6.8 to 44 seconds). Chats with text only keep their memory between turns as well. ';
+function lanesDraw(s) {
+  const caps = s.engine_caps || {}, m = chosen(), cell = $('lanescell'), r = lanesRule();
+  const has = !!m && ((m.family === '27b' && engVendor() === 'nvidia') || (m.family === 'flash' && cardCount() === 1 && (engVendor() === 'nvidia' || engVendor() === 'amd')) || (m.family === 'flash' && cardCount() === 2 && engVendor() === 'nvidia' && !!m.two_card_chats)) && !!caps.max_concurrency && !!r && r.max > 1;
+  cell.style.display = has ? '' : 'none';
+  if (!has) return;
+  const cur = s.config.engine.max_concurrency || 0, sel = $('lanes'), sp = $('spec').value;
+  const sig = JSON.stringify([r.min, r.max]);
+  if (sel.dataset.sig !== sig) {
+    sel.dataset.sig = sig; sel.textContent = '';
+    for (let i = r.min; i <= r.max; i++) sel.appendChild(opt(String(i), i === 1 ? '1 chat' : i + ' chats'));
+  }
+  if (document.activeElement !== sel) sel.value = String(cur >= r.min && cur <= r.max ? cur : r.min);
+  $('laneshint').textContent = 'Several people or tools can chat with the model at the same time. Each chat has its own cache: the context length below is the window of each chat, and the cache takes that many times the memory. '
+    + (s.native_context ? 'One chat can have a window up to the model\'s own length, ' + s.native_context.toLocaleString() + ' tokens, when memory allows it. Several chats share the memory, so each gets a smaller window, but together they can hold more than a single chat ever can. ' : '')
+    + (sp === 'dflash2' && !(s.engine_caps || {}).d2_one_lane && !!s.config.engine.bin ? 'This engine program is from before the DFlash one-chat fix: it cannot run DFlash on two cards with ONE chat (it would start two and pay for both). Choose the newer engine program, or 2 chats. ' : '')
+    + ($('vision').checked ? ((s.engine_caps || {}).picture_chats ? (sp === 'mtp' ? PICCHATS_RAM : PICCHATS_SPEED) : PICCHATS_ALONE) : '')
+    + 'If the window does not fit the cards the start says so; nothing is lost.';
+  {
+    const ttlCell = $('idlettlcell'), ttlBox = $('idlettl'), ttlHint = $('idlettlhint');
+    const showTTL = m.family === 'flash' && lanesNow() > 1;
+    ttlCell.style.display = showTTL ? '' : 'none';
+    if (showTTL) {
+      const hasTTL = !!caps.idle_lane_ttl || !s.config.engine.bin;
+      ttlBox.disabled = !hasTTL;
+      ttlHint.textContent = hasTTL
+        ? 'While 2 chats are open, if an idle chat keeps a deep prompt for this many minutes (default ' + (s.idle_lane_ttl_default || 15) + '), its lane clears so solo speed returns; 0 or off keeps idle chats cached forever. Applies from the next start.'
+        : 'This engine program has no idle chat expiry switch (--idle-lane-ttl-s); choose a newer build if needed.';
+    }
+  }
+}
+const CHATRAM_WHAT = 'With several chats that have pictures, the engine parks a chat\'s memory in your computer\'s RAM when another chat takes its turn, and reads it back when you return to that chat instead of reading the whole chat again. '
+  + 'This is how much RAM it may use for that: every chat gets the room of the step on each of the two cards. A chat longer than the length printed is read again from its start when you go back to it: slower, never a wrong answer. ';
+const CHATRAM_SHORT = 'Keeps the memory of a chat you left in your RAM, so coming back to it does not mean reading it all again.';
+const CHATRAM_REFUSE = 'The page does not refuse a start for RAM: it shows what is free and leaves the choice to you.';
+const CHATRAM_MEASURED = 'Measured on two cards with the q4_0 cache and 2 chats of IQ-A, each growing by about 7,000 tokens a turn: with Standard both chats were kept whole up to 41,793 tokens each, and after that a chat was read again from its start, '
+  + 'the first token then taking up to 106 seconds; with Double all 22 turns after the first took the chats\' memory back, up to 83,475 tokens, the longest chat tried, and the first token took 15 seconds at most. ';
+const CHATRAM_WHY = {
+  pictures: 'The RAM for chat memory is for chats with pictures: chats with text only keep their memory between turns without it. Turn pictures on to use it.',
+  chats: 'With one chat there is nothing to park: its memory stays where it is. This setting is used when two or more chats run at once.',
+  speed: 'Only the MTP speed has the RAM copy. With DFlash or Plain, two or more chats that both have pictures make each other read their whole chat again on every turn: slower, never a wrong answer. Choose MTP to use this setting.',
+  program: 'This engine program is from before the RAM copy for chats with pictures: it cannot park a chat. Choose a newer one in "Engine program".',
+};
+const gbText = mib => { const g = mib / 1024; return (Number.isInteger(g) ? String(g) : g.toFixed(1)) + ' GB'; };
+function chatramDraw(s) {
+  const pr = s.picture_chat_ram || {}, cell = $('chatramcell'), sel = $('chatram');
+  const has = !!pr.show, grey = !has && $('lanescell').style.display !== 'none' && !!CHATRAM_WHY[pr.why];
+  cell.style.display = has || grey ? '' : 'none';
+  if (!has && !grey) return;
+  if (grey) {
+    sel.dataset.sig = 'grey'; sel.textContent = ''; sel.appendChild(opt('0', 'Not used by this start')); sel.value = '0'; sel.disabled = true;
+    $('chatramhint').textContent = CHATRAM_WHY[pr.why]; $('chatramdetails').style.display = 'none';
+    return;
+  }
+  const steps = pr.steps || [], measured = !!pr.kv_measured, sig = JSON.stringify([steps, measured, pr.chats]);
+  const room = st => st.whole_window ? 'the whole window (' + st.whole_tokens.toLocaleString() + ' tokens)' : 'about ' + st.whole_tokens.toLocaleString() + ' tokens';
+  if (sel.dataset.sig !== sig) {
+    sel.dataset.sig = sig; sel.textContent = '';
+    for (const st of steps) sel.appendChild(opt(String(st.mib), st.label + (measured ? ' \u00b7 ' + (st.whole_window ? room(st) : room(st) + ' a chat') : '') + ' \u00b7 ' + gbText(st.ram_mib) + ' for ' + pr.chats + ' chats'));
+  }
+  sel.disabled = !!pr.typed;
+  if (document.activeElement !== sel) sel.value = String(pr.chosen);
+  const chosen = steps.find(st => st.mib === pr.chosen);
+  const free = pr.free_mib ? ' RAM free now: ' + gbText(pr.free_mib) + (chosen && chosen.ram_mib > pr.free_mib ? ', less than the ' + gbText(chosen.ram_mib) + ' this step may use' : '') + '.' : '';
+  const line = pr.typed ? 'You typed --host-kv-mib in the extra arguments, so the page leaves the RAM for chat memory to that number.'
+    : CHATRAM_SHORT + (chosen ? ' ' + chosen.label + ': ' + (measured ? 'each of the ' + pr.chats + ' chats stays whole up to ' + room(chosen) + ', and ' : '') + 'it may use ' + gbText(chosen.ram_mib) + ' of RAM for ' + pr.chats + ' chats.' : '');
+  $('chatramhint').textContent = line + free;
+  const worked = measured ? 'The lengths above 83,475 tokens are worked out from the measured cost of a saved chat (' + pr.fixed_mib + ' MiB plus ' + pr.kib_per_token.toFixed(1) + ' KiB for every token, on each card, ' + pr.states + ' saved for every chat), not measured. '
+    : 'How long a chat is kept whole was measured with the q4_0 cache only: with the ' + pr.kv + ' cache it was not measured, so no length is printed. ';
+  $('chatramwhy').textContent = CHATRAM_WHAT + CHATRAM_MEASURED + worked + CHATRAM_REFUSE;
+  $('chatramdetails').style.display = pr.typed ? 'none' : '';
+}
+$('chatram').addEventListener('change', async () => { await applyNow({chat_ram_mib: Number($('chatram').value) || 0}); });
+$('vision').addEventListener('change', () => applyNow({vision: $('vision').checked}));
+const REPAIR_KEYS = {rep: 'repair_enabled', loop: 'loop_guard', echo: 'echo_guard', looplow: 'loop_lower', stepdown: 'step_down', stepoff: 'step_off', think: 'thinking_only', histclean: 'history_clean', tools: 'tool_calls', summ: 'summary', sumcond: 'summary_condense', sumpin: 'summary_pins', sumnt: 'summary_no_think', clamp: 'clamp', buffer: 'buffer_streams'};
+for (const [id, key] of Object.entries(REPAIR_KEYS)) $(id).addEventListener('change', () => applyNow({[key]: $(id).checked}));
+$('summax').addEventListener('change', () => applyNow({summary_max_chars: Math.max(0, Math.round(Number($('summax').value) || 0))}));
+$('runcap').addEventListener('change', () => applyNow({runaway_tokens: Math.max(0, Math.round(Number($('runcap').value) || 0))}));
+$('lowerstyle').addEventListener('change', () => applyNow({lower_style: $('lowerstyle').value}));
+$('sharp').addEventListener('change', async () => {
+  const on = $('sharp').checked;
+  await applyNow({sharp_terse: on});
+  say($('sharpmsg'), on ? 'On: every chat for the 27B that goes through this launcher carries the paragraph, from the next request.' : 'Off: requests go to the engine as your tool wrote them, from the next request.', true);
+});
+$('lanes').addEventListener('change', async () => {
+  await applyNow({max_concurrency: Number($('lanes').value) || 0});
+  if (lastState && $('spec').value === 'dflash2') $('draft').value = lastState.config.engine.draft_tokens || 7;
+});
+
+const FLASHTIERNOTE = 'Off by default. Keeps the first 32,768 tokens of the cache on the card and puts the rest in system RAM: at the full 262,144 window that frees about 1.3 GB of card memory for the experts '
+  + '(decode 2 to 4 % faster) and uses the same amount of RAM. The price is long prompts: the RAM part is read over PCIe, so a 230,000-token prompt prefills 13 % slower on a 9070 XT and 7 times slower on a 5070 Ti. '
+  + 'Needs the q4 cache.';
+function tierActive() {
+  const s = lastState; if (!s) return false;
+  return !!(s.engine_caps || {}).kv_host_tier && !isFlash() && cardCount() < 2 && $('kvdtype').value === 'q4_0' && $('kvtier').checked && $('tierrow').style.display !== 'none';
+}
+function tierDraw(s) {
+  const caps = s.engine_caps || {}, e = s.config.engine, cb = $('kvtier'), has = !!caps.kv_host_tier && !!e.bin;
+  $('tierrow').style.display = has ? '' : 'none';
+  if (!has) return;
+  if (isFlash()) {
+    const fq4 = $('kvdtype').value === 'q4';
+    const two = flashTwo() && cardCount() >= 2;
+    if (document.activeElement !== cb) cb.checked = !!e.kv_host_tier_flash;
+    cb.disabled = !fq4 || two;
+    $('tiernote').textContent = FLASHTIERNOTE + (two ? ' Not used with two cards: the cache is split over the two cards.' : (fq4 ? '' : ' Off now: the ' + $('kvdtype').value + ' cache cannot use it.'));
+    $('ctx').step = 1024;
+    return;
+  }
+  const q4 = $('kvdtype').value === 'q4_0', two = cardCount() >= 2;
+  if (document.activeElement !== cb) cb.checked = (e.kv_host_tier === null || e.kv_host_tier === undefined) ? true : !!e.kv_host_tier;
+  cb.disabled = !q4 || two;
+  $('tiernote').textContent = two ? 'Not used with two cards: the engine has the overflow for one card only. The switch keeps its setting for one card.'
+    : 'The last part of the cache lives in system RAM, so a longer window starts on a 16 GB card. A conversation up to the card\'s part runs at full speed; only what is past it is read over PCIe, which is slower. Needs the q4_0 cache; the window goes in steps of 4,096.' + (q4 ? '' : ' Off now: the ' + $('kvdtype').value + ' cache cannot use it.');
+  $('ctx').step = tierActive() ? 4096 : 1024;
+}
+
+const piNum = v => Number(v || 0).toLocaleString('en-US');
+function piDraw(s) {
+  const p = s.pi || {}, m = p.models || {}, x = p.extension || {}, box = $('pistat');
+  const rows = [
+    ['models.json', m.ok ? 'provider starlight-launcher, window ' + piNum(m.window) + ' (right)' : m.present ? 'provider starlight-launcher is there but differs from this engine (window ' + piNum(m.window) + ', engine ' + piNum(p.window) + '): the button updates it' : 'not set up'],
+    ['settings.json', p.reserve === p.reserve_wanted ? 'compaction reserve ' + piNum(p.reserve) + ' (right)' : (p.reserve ? 'compaction reserve ' + piNum(p.reserve) : "pi's own default, 16,384") + '; this window wants ' + piNum(p.reserve_wanted)],
+    ['extension', x.installed ? (x.current ? 'repair extension installed, current' : 'a different version is installed: the button updates it') : 'repair extension not installed'],
+  ];
+  const sig = JSON.stringify(rows);
+  if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.textContent = ''; for (const [k, v] of rows) box.append(el('span', '', k), el('span', '', v)); }
+  const l = s.lan || {}, a = (l.addrs || []).find(a => a.kind !== 'vpn') || (l.addrs || [])[0];
+  const origin = a ? a.base.replace(/\/v1$/, '') : location.origin, url = origin + '/pi/setup.js';
+  $('pionecmd').textContent = 'curl -fsSL ' + url + ' | node -';
+  $('piwincmd').textContent = 'irm ' + url + ' | node -';
+  $('pionehint').textContent = l.on === false ? 'The network checkbox above is off: other computers are refused until it is ticked.' : !a ? 'No network address was found on this computer; the line above uses the address this page is open at.' : '';
+}
+const piCopy = (btn, id) => { btn.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText($(id).textContent); btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy'; }, 1500); }; };
+piCopy($('bpicopy1'), 'pionecmd'); piCopy($('bpicopy2'), 'piwincmd');
+$('bpisetup').onclick = async () => {
+  try {
+    await api('config', form()); dirty = false;
+    const r = await api('pi-setup', {max_tokens: Number($('maxtok').value) || 0});
+    const lines = r.steps.map(x => (x.ok ? '\u2713 ' : '\u2717 ') + x.step + ': ' + x.detail);
+    if (r.ok) lines.push('Restart pi, then pick the Starlight launcher model in its model list.');
+    say($('pisetupmsg'), lines.join('\n'), r.ok);
+  } catch (e) { say($('pisetupmsg'), String(e.message || e), false); }
+};
+
+function qwaitDraw(s) {
+  const caps = s.engine_caps || {}, m = chosen(), box = $('qwait'), h = $('qwaithint');
+  const flash = !!m && m.family === 'flash' && !caps.queue_wait;
+  const has = !!caps.queue_wait || !s.config.engine.bin;
+  box.disabled = flash || !has;
+  const nl = vendorOf27() ? lanesNow() : 1;
+  h.textContent = flash ? 'Flash never drops a waiting request: it waits as long as your tool does. This number is not used.'
+    : has ? (nl > 1 ? 'The engine answers up to ' + nl + ' requests at a time (Chats at once, above). A request that arrives while all of them are busy'
+                    : 'The engine answers one request at a time. A request that arrives while it is busy')
+      + ' waits for its turn; after this many seconds the engine drops it and your tool sees an error. The default is 60. Applies from the next start.'
+    : 'This engine program has no wait setting; it uses its own (older programs drop a waiting request after 30 seconds). The latest program has the setting.';
+}
+
+function lanDraw(s) {
+  const l = s.lan || {on: true, addrs: []}, cb = $('lan');
+  if (document.activeElement !== cb) cb.checked = !!l.on;
+  $('lannote').textContent = l.on ? 'On. Type the address below into the tool on the other computer. This control page opens on this computer only.' : 'Off: only this computer can use the model.';
+  const box = $('lanbox'), sig = JSON.stringify([l.on, l.addrs]); if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.textContent = '';
+  if (!l.on) return;
+  if (!(l.addrs || []).length) { box.append(el('span', '', 'Address for the other computer'), el('span', '', 'no network address was found on this computer')); return; }
+  for (const a of l.addrs) {
+    const btn = el('button', 'sec small', 'Copy'), v = el('span', '');
+    btn.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(a.base); btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy'; }, 1500); };
+    v.append(el('code', '', a.base), ' ', btn);
+    box.append(el('span', '', a.kind === 'vpn' ? 'Address over the VPN' : 'Address for the other computer'), v);
+  }
+}
+$('lan').addEventListener('change', () => applyNow({lan: $('lan').checked}));
+
+function largestInfo(tierWanted) {
+  const s = lastState, m = chosen(); if (!s || !m) return {row: null, rows: []};
+  const vendor = engVendor(), sp = $('spec').value, tier = tierWanted === undefined ? tierActive() : tierWanted, tg = cardTarget();
+  const cards = vendor === 'nvidia' ? Math.min(2, cardCount()) : 1, lanes = vendor === 'nvidia' && m.family === '27b' ? lanesNow() : 1;
+  const kv = $('kvdtype').value || (m.kv || [])[0] || '';
+  const rows = (m.largest || []).filter(r => (!r.vendor || r.vendor === vendor) && (!r.target || !tg || r.target === tg) && r.spec === sp && !!r.tier === tier && (r.cards || 1) === cards && (r.lanes || 1) === lanes && (r.kv || (m.kv || [])[0]) === kv);
+  if (sp !== 'dflash2') return {row: rows[0] || null, rows, drafter: ''};
+  const list = s.drafter_list || [], v = $('sidecar').value, dsel = v ? list.find(x => x.path === v) : list.find(x => x.picked);
+  const file = dsel ? dsel.file : (v ? v.split('/').pop() : '');
+  return {row: rows.find(x => x.drafter === file) || null, rows, drafter: file};
+}
+const lcFirst = t => t && /^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+const drafterName = t => /drafter/i.test(t) ? lcFirst(t) : lcFirst(t) + ' drafter';
+const vendorOf27 = () => { const m = chosen(); return !!m && m.family === '27b' && engVendor() === 'nvidia'; };
+const picCut = () => { const s = lastState; return s && s.config && s.config.engine.vision && s.pictures_cut ? s.pictures_cut : 0; };
+function windowWhy(row, native, lanes, shown) {
+  const f = x => x.toLocaleString(), n = row.tokens, w = shown || n;
+  if (!native) return '';
+  if (n >= native) {
+    return f(native) + ' tokens is the top: it is the length the model was trained for, and this engine does not start a longer window. Memory is not what limits this start: it started and answered at that window'
+      + (lanes > 1 ? ', and each of the ' + lanes + ' chats gets all of it (' + lanes + ' x ' + f(n) + ' = ' + f(lanes * n) + ' tokens of cache at once).' : '. More memory would not make it longer.');
+  }
+  return 'Memory limits this start, not the model (the model reads up to ' + f(native) + ' tokens). The cache grows with the window and has to fit next to the model'
+    + (lanes > 1 ? '; every chat has its own cache, so ' + lanes + ' chats of ' + f(w) + ' hold ' + f(lanes * w) + ' tokens of cache at once' + (lanes * w > native ? ', more than the ' + f(native) + ' that one chat can ever use.' : '.') : '.');
+}
+function largestDraw() {
+  const box = $('ctxlargest'); box.textContent = ''; box.classList.remove('bad');
+  const s = lastState, m = chosen(); if (!s || !m) return;
+  const {row, rows, drafter} = largestInfo(), sp = $('spec').value, card = cardName(), ctx = Number($('ctx').value), list = s.drafter_list || [];
+  const dl = list.find(x => x.file === drafter), sug = s.window_suggest || 0;
+  const how = (sp === 'dflash2' ? 'DFlash2' + (dl ? ' + ' + drafterName(dl.label) : '') : SPECSHORT[sp]) + (tierActive() ? ' + RAM overflow' : '');
+  const nl = vendorOf27() ? lanesNow() : 1;
+  const where = 'on ' + card + ' with ' + m.title + ', ' + how + (nl > 1 ? ', ' + lanesText() + ' (the window of each chat)' : '');
+  if (!row) {
+    const other = sp === 'dflash2' ? rows.map(x => ((list.find(d => d.file === x.drafter) || {}).label || x.drafter)) : [];
+    box.appendChild(el('div', '', 'Largest window ' + where + ': not measured yet' + (other.length ? ' (measured with: ' + other.join(', ') + ')' : '') + '. The start says if your number is too big; nothing is lost.'));
+    const plain = tierActive() ? largestInfo(false).row : null;
+    if (plain) box.appendChild(el('div', '', 'Without the RAM overflow the largest window measured here is ' + plain.tokens.toLocaleString() + ' tokens' + (plain.note ? ' (' + plain.note + ')' : '') + '.'));
+    return;
+  }
+  const shown = sug || row.tokens;
+  if (sug) {
+    const d = el('div', 'maxrow', ''), kvn = $('kvdtype').value || '', b = el('button', 'sec', 'Largest window for ' + kvn + ': ' + sug.toLocaleString() + ' tokens');
+    b.id = 'ctxmax'; b.disabled = ctx === sug; b.onclick = () => applyNow({window_auto: true});
+    d.appendChild(b);
+    d.appendChild(el('span', 'hint', ctx === sug ? ' it is in the box now' : ' fills the box' + (sug === row.tokens ? ' with the largest measured' : ' with the largest that starts reliably')));
+    box.appendChild(d);
+  }
+  const why = windowWhy(row, s.native_context || 0, nl, shown);
+  if (why) box.appendChild(el('div', 'hint keep', why));
+  const pcut = picCut(), ceiling = row.tokens - pcut;
+  if (pcut) box.appendChild(el('div', 'hint keep', 'Pictures are on: the window is ' + pcut.toLocaleString() + ' tokens smaller than without them, because the picture part takes ' + (s.pictures_mib || 66) + ' MiB of the card (the start the number comes from was measured without pictures).'));
+  const src = el('details', 'fold', ''), sm = el('summary', '', 'Where this number comes from');
+  src.open = foldOpen.has('ctxsource'); src.ontoggle = () => { if (src.open) foldOpen.add('ctxsource'); else foldOpen.delete('ctxsource'); };
+  src.appendChild(sm);
+  src.appendChild(el('div', '', 'Largest window that started ' + where + ': ' + row.tokens.toLocaleString() + ' tokens' + (row.note ? ' (' + row.note + ')' : '') + '.'));
+  if (sug && sug !== row.tokens) src.appendChild(el('div', 'hint', 'The button enters ' + sug.toLocaleString() + ', ' + (row.tokens - sug).toLocaleString() + ' tokens below the measured ' + row.tokens.toLocaleString() + ': a start right at the measured edge is refused about half the time when anything else uses the card.'));
+  if (row.tier && row.on_card) src.appendChild(el('div', '', 'About ' + row.on_card.toLocaleString() + ' of those tokens sit on the card (full speed); the rest are in system RAM, read over PCIe' + (row.ram_ms_per_1k ? ': about ' + row.ram_ms_per_1k + ' ms more per round for every 1,000 tokens held there.' : ', which is slower.')));
+  box.appendChild(src);
+  if (s.native_context && ctx > s.native_context) { box.classList.add('bad'); box.appendChild(el('div', '', ctx.toLocaleString() + ' is above ' + s.native_context.toLocaleString() + ', the length the model was trained for: this engine does not start a longer window. Lower it and start again.')); }
+  else if (ctx > ceiling) { box.classList.add('bad'); box.appendChild(el('div', '', ctx.toLocaleString() + ' is above the largest' + (pcut ? ' with pictures on (' + ceiling.toLocaleString() + ')' : '') + ': the start may be refused (it says so; nothing is lost). Lower it and start again.')); }
+}
+function ctxChips() {
+  const {row} = largestInfo(), cap = row ? row.tokens - picCut() : Infinity;
+  const vals = [32768, 65536, 98304, 131072, 163840, 196608, 245760, 262144].filter(v => v <= cap), sig = JSON.stringify(vals);
+  if (sig === chipSig) return; chipSig = sig;
+  const box = $('ctxchips'); box.textContent = '';
+  for (const v of vals) { const b = el('button', 'chip', v.toLocaleString()); b.onclick = () => { $('ctx').value = v; ctxApply(); }; box.appendChild(b); }
+}
+async function ctxApply() {
+  const v = Math.trunc(Number($('ctx').value));
+  if (!(v >= 1024)) { say($('msg'), 'The context length is a number of tokens, 1,024 or more.', false); return; }
+  await applyNow({max_context: v});
+  if (lastState) { $('ctx').value = lastState.config.engine.max_context; largestDraw(); summaryDraw(); }
+}
+$('ctx').addEventListener('change', ctxApply);
+$('ctx').addEventListener('input', () => { largestDraw(); summaryDraw(); });
+
+function summaryDraw() {
+  const s = lastState, box = $('runsummary'); if (!s) return;
+  const m = chosen(); box.className = 'summary'; box.textContent = '';
+  if (!m) { box.textContent = 'Tick a card and choose a model file, then Start.'; return; }
+  const sp = $('spec').value, ctx = Number($('ctx').value), info = largestInfo(), list = s.drafter_list || [], dv = $('sidecar').value;
+  const dp = dv ? list.find(x => x.path === dv) : list.find(x => x.picked), b = t => el('b', '', t);
+  const speed = sp === 'dflash2' ? 'DFlash2' + (dp ? ' with the ' + drafterName(dp.label) : '') : (sp === 'mtp' ? 'MTP' : 'no speed-up');
+  const nl = vendorOf27() ? lanesNow() : 1;
+  box.append('Will start ', b(m.title), ' on ', b(cardName()), ' · ', b(speed), ' · window ', b(ctx.toLocaleString() + ' tokens' + (nl > 1 ? ' per chat' : '')), ' · cache ', b($('kvdtype').value || '?'));
+  if (nl > 1) box.append(' · ', b(lanesText()));
+  if (isFlash()) {
+    const lp = Number($('looppasses').value) || 1;
+    if (lp > 1) box.append(' · ', b(lp + ' loops' + ($('loop1draft').checked ? ' (Loop-1 draft)' : '')));
+  }
+  if ($('vision').checked && !$('vision').disabled) box.append(' · ', b('pictures on'));
+  if (tierActive() && info.row && info.row.on_card && ctx > info.row.on_card) box.append(' · ', b('about ' + (ctx - info.row.on_card).toLocaleString() + ' tokens of it in system RAM'));
+  const why = [];
+  if (!usableOn(m, engVendor(), cardCount())) why.push('This file does not run on the ticked card(s).');
+  if (info.row && ctx > info.row.tokens - picCut()) why.push(ctx.toLocaleString() + ' is above the largest window measured here' + (picCut() ? ' with pictures on' : '') + ' (' + (info.row.tokens - picCut()).toLocaleString() + '): the start may be refused.');
+  if (sp === 'dflash2' && !dp) { const miss = (s.drafter_missing || []).map(x => x.file); why.push('DFlash2 needs a drafter file and none that fits this file is in the model folders' + (miss.length ? ': put ' + miss.join(' or ') + ' (and the .sidecar.bin beside it) in a model folder' : '') + ', or choose MTP in Speed.'); }
+  for (const w of why) { box.appendChild(el('span', 'why', w)); box.classList.add('warn'); }
+}
+
+function liveDraw(s) {
+  const e = s.config.engine;
+  if (document.activeElement !== $('gputext')) gpuSel = (e.devices || []).slice();
+  gpuTicks(); modelDraw(s); deps(true); lanesDraw(s); chatramDraw(s); drafterFill(s, e.sidecar || ''); tierDraw(s); lanDraw(s); qwaitDraw(s); piDraw(s);
+  if (document.activeElement !== $('ctx')) $('ctx').value = e.max_context;
+  ctxChips(); largestDraw(); summaryDraw();
+}
+
+function fill(s) {
+  const c = s.config, e = c.engine, r = c.repair;
+  $('embedhost').checked = e.embed_host; $('prefix').checked = e.prefix_reuse; $('preserve').checked = e.preserve_thinking;
+  $('vision').checked = !!e.vision; ramBoxFill(e.ram_gib, s); $('expertsgguf').value = e.experts_gguf || ''; $('noswap').checked = e.no_swap !== false; $('idlettl').value = e.idle_lane_ttl_minutes || '';
+  { const car = e.car || ''; $('caron').checked = car !== 'off'; $('carstr').value = car === 'off' ? '' : car; $('carstr').disabled = car === 'off'; }
+  { const sk = e.spec_keep || '', on = sk !== '' && sk !== 'off'; $('keepon').checked = on; $('keepstr').value = on ? sk : ''; $('keepstr').disabled = !on; }
+  { const sk = e.spec_keep_serve || '', on = sk !== '' && sk !== 'off', num = on && sk !== 'on'; $('keepon27').checked = on; $('keepstr27').value = num ? sk : ''; $('keepstr27').disabled = !on; }
+  { const dk = e.dflash_keep || '', on = dk !== '', num = on && dk !== 'on'; $('dkeepon').checked = on; $('dkeepstr').value = num ? dk : ''; $('dkeepstr').disabled = !on; }
+  { const st = e.stoch_draft || ''; $('stochon').checked = st !== 'off'; $('stochstr').value = st === 'off' ? '' : st; $('stochstr').disabled = st === 'off'; }
+  $('rep').checked = r.enabled; $('loop').checked = r.loop_guard; $('echo').checked = !!r.echo_guard; $('looplow').checked = !!r.loop_lower; $('stepdown').checked = !!r.step_down; $('stepoff').checked = !!r.step_off; $('think').checked = r.thinking_only; $('histclean').checked = r.history_clean; $('tools').checked = r.tool_calls;
+  $('summ').checked = r.summary; $('clamp').checked = r.clamp; $('buffer').checked = r.buffer_streams; $('summax').value = r.summary_max_chars; $('sumnt').checked = r.summary_no_think;
+  $('sumcond').checked = r.summary_condense; $('sumpin').checked = r.summary_pins;
+  $('sharp').checked = !!r.sharp_terse;
+  if (document.activeElement !== $('runcap')) $('runcap').value = r.runaway_tokens == null ? '' : r.runaway_tokens;
+  if (document.activeElement !== $('lowerstyle')) $('lowerstyle').value = r.lower_style || '';
+  gpuSel = (e.devices || []).slice(); gpuTicks();
+  deps(false);
+  loaded = true;
+}
+
+let dirSig = '';
+let dirOpen = false;
+function dirDraw(s) {
+  $('bdirpick').style.display = s.can_pick_folder ? '' : 'none';
+  const found = (s.models || []).length > 0;
+  $('dirblock').classList.toggle('want', !found);
+  $('dirempty').style.display = found ? 'none' : '';
+  $('dirempty').textContent = found ? '' : 'No model files found in these folders yet. Choose the folder that holds them ("Choose folder…" opens your desktop\u2019s folder window, or type the path) and they appear in the list above.';
+  const editing = !found || dirOpen, dirs0 = s.config.model_dirs || [];
+  $('dirlist').style.display = editing ? '' : 'none';
+  $('diraddrow').style.display = editing ? '' : 'none';
+  $('dirsummary').style.display = found && !dirOpen ? '' : 'none';
+  $('dirsummary').textContent = found && !dirOpen ? 'Looking in: ' + dirs0.join(', ') : '';
+  $('bdirtoggle').style.display = found ? '' : 'none';
+  $('bdirtoggle').textContent = dirOpen ? 'Done' : 'Change…';
+  const dirs = s.config.model_dirs || [], sig = JSON.stringify(dirs); if (sig === dirSig) return; dirSig = sig;
+  const box = $('dirlist'); box.textContent = '';
+  for (const d of dirs) {
+    const row = el('div', 'prof'), t = el('div'); t.appendChild(el('b', '', d));
+    const b = el('button', 'sec small', 'Remove'); b.onclick = () => dirSave(dirs.filter(x => x !== d));
+    row.append(t, b); box.appendChild(row);
+  }
+}
+async function dirSave(list) {
+  try { await api('config', {model_dirs: list}); say($('dirmsg'), '', true); dirSig = ''; $('dirnew').value = ''; await refresh(); } catch (e) { say($('dirmsg'), e.message, false); }
+}
+$('bdirpick').onclick = async () => {
+  try {
+    say($('dirmsg'), 'Choose the folder in the window that opened…', true);
+    const r = await api('pick-folder', {});
+    if (r.cancelled || !r.path) { say($('dirmsg'), '', true); return; }
+    dirSave(((lastState && lastState.config.model_dirs) || []).concat(r.path));
+  } catch (e) { say($('dirmsg'), e.message, false); }
+};
+$('bdiradd').onclick = () => { const v = $('dirnew').value.trim(); if (!v) { say($('dirmsg'), 'Type the folder first.', false); return; } dirSave(((lastState && lastState.config.model_dirs) || []).concat(v)); };
+$('bdirtoggle').onclick = () => { dirOpen = !dirOpen; if (lastState) dirDraw(lastState); };
+
+let profSig = '';
+function profDraw(s) {
+  const sig = JSON.stringify(s.profiles || []); if (sig === profSig) return; profSig = sig;
+  const box = $('proflist'); box.textContent = '';
+  if (!(s.profiles || []).length) { box.appendChild(el('div', 'hint', 'No profiles saved yet.')); return; }
+  for (const p of s.profiles) {
+    const row = el('div', 'prof'), t = el('div');
+    t.append(el('b', '', p.name), el('small', '', p.description + ' · saved ' + new Date(p.saved).toLocaleString()));
+    const mk = (label, fn) => { const b = el('button', 'sec small', label); b.onclick = fn; return b; };
+    row.append(t, mk('Load', () => profDo('load', p.name, false)), mk('Load and start', () => profDo('load', p.name, true)), mk('Delete', () => profDo('delete', p.name, false)));
+    box.appendChild(row);
+  }
+}
+async function profDo(action, name, start) {
+  if (action === 'delete' && !confirm('Delete the profile "' + name + '"?')) return;
+  try {
+    const r = await api('profiles', {action, name, start});
+    dirty = false;
+    say($('profmsg'), (action === 'delete' ? 'Deleted "' : 'Loaded "') + name + '"' + (start ? ' and started the engine' : '') + (r.note ? ' - ' + r.note : '') + '.', !r.note);
+  } catch (e) { say($('profmsg'), e.message, false); }
+}
+$('bpsave').onclick = async () => {
+  const name = $('profname').value.trim();
+  if (!name) { say($('profmsg'), 'Type a name first.', false); return; }
+  try { await api('config', form()); dirty = false; await api('profiles', {action: 'save', name}); say($('profmsg'), 'Saved "' + name + '".', true); }
+  catch (e) { say($('profmsg'), e.message, false); }
+};
+
+let peopleEditing = '', peopleSig = '';
+const foldOpen = new Set();
+const nfmt = n => Number(n || 0).toLocaleString('en-US');
+const peopleWho = n => n + (n === 1 ? ' chat' : ' chats');
+function piSetupUrl(s) {
+  const l = s.lan || {}, a = (l.addrs || []).find(a => a.kind !== 'vpn') || (l.addrs || [])[0];
+  return (a ? a.base.replace(/\/v1$/, '') : location.origin) + '/pi/setup.js';
+}
+async function copyKey(id, owner, line) {
+  const r = await api('people', {op: owner ? 'owner_key' : 'key', id: id || ''});
+  const text = line ? 'curl -fsSL ' + piSetupUrl(lastState || {}) + ' | STARLIGHT_API_KEY=' + r.key + ' node -' : r.key;
+  try { await navigator.clipboard.writeText(text); } catch (e) { window.prompt('Copy this:', text); }
+}
+function peopleDraw(s) {
+  const info = s.people_info || {}, list = s.people || [], eng = s.engine || {}, win = (list[0] || {}).window_used;
+  const keysNote = [];
+  if (list.length && info.supported === false && info.program) keysNote.push('This engine program has no per-person keys (the Flash programs and older builds): nobody is asked for a key when it runs, and the shares below are not kept.');
+  if (list.length && info.supported && info.restart) keysNote.push('The list changed since the engine started: stop and start the engine to apply it.');
+  if (list.length && info.supported && !info.restart && info.keys_on) keysNote.push('Keys are on: every request must carry a key. Yours, the owner\'s (no limit), is in the last row.');
+  if (list.length && info.supported && !info.keys_on && !info.restart && (eng.state === 'ready' || eng.state === 'starting')) keysNote.push('The engine was started before there were people: no key is asked for until it is started again.');
+  $('peoplenote').textContent = keysNote.join('\n'); $('peoplenote').className = 'msg ' + ((info.supported === false && info.program) || info.restart ? 'err' : 'ok');
+  $('peoplebadge').textContent = list.length ? list.length + (list.length === 1 ? ' person' : ' people') + (info.keys_on ? ', keys on' : '') : 'nobody listed';
+  const sum = list.reduce((a, p) => a + p.pool, 0);
+  $('peoplesum').textContent = list.length ? 'The shares add up to ' + nfmt(sum) + ' tokens. A share is a limit, not a reservation: if the shares add up to more than the cache holds, the engine\'s own memory is the limit and a chat waits its turn.' : '';
+  const ph = 'the window of the Start tab (' + nfmt($('ctx').value) + ')'; if ($('pwin').placeholder !== ph) $('pwin').placeholder = ph;
+  if (peopleEditing) return;
+  const rows = list.map(p => [p.id, p.name, p.chats, p.window, p.window_used, p.pool, p.tail, p.running, p.held, p.served, p.full]);
+  const sig = JSON.stringify([rows, info.owner_tail, info.owner, info.keys_on]);
+  if (sig === peopleSig) return; peopleSig = sig;
+  const body = $('peoplebody'); body.textContent = '';
+  $('peopletbl').style.display = list.length ? '' : 'none';
+  const live = p => (p.running ? peopleWho(p.running) + ' running' : 'idle') + (p.held !== undefined ? ' · ' + nfmt(p.held) + ' tokens held' : '') + ' · ' + p.served + ' served · ' + p.full + ' pool full';
+  const mk = (label, fn, cls) => { const b = el('button', cls || 'sec small', label); b.onclick = async () => { try { await fn(); } catch (e) { say($('peoplemsg'), e.message, false); } }; return b; };
+  for (const p of list) {
+    const tr = el('tr'), td = () => el('td');
+    const c1 = td(), c2 = td(), c3 = td(), c4 = td(), c5 = td();
+    c1.textContent = p.name;
+    c2.textContent = peopleWho(p.chats) + ' x ' + nfmt(p.window_used) + ' = ' + nfmt(p.pool) + ' tokens' + (p.window ? ' (their own longest chat)' : '');
+    c3.textContent = live(p);
+    c4.textContent = p.tail;
+    c5.append(mk('Copy key', async () => { await copyKey(p.id, false, false); say($('peoplemsg'), 'The key of ' + p.name + ' is copied.', true); }),
+      mk('Copy pi line', async () => { await copyKey(p.id, false, true); say($('peoplemsg'), 'The line for pi on ' + p.name + '\'s computer is copied; it carries their key.', true); }),
+      mk('Edit', () => { peopleEditing = p.id; peopleEdit(tr, p); }),
+      mk('Remove', async () => { if (!confirm('Remove ' + p.name + '? Their key stops working when the engine is started again.')) return; await api('people', {op: 'remove', id: p.id}); say($('peoplemsg'), p.name + ' is removed.', true); peopleSig = ''; refresh(); }));
+    tr.append(c1, c2, c3, c4, c5); body.appendChild(tr);
+  }
+  if (list.length && info.owner_tail) {
+    const tr = el('tr'), o = info.owner || {};
+    const c5 = el('td');
+    c5.append(mk('Copy key', async () => { await copyKey('', true, false); say($('peoplemsg'), 'Your key is copied.', true); }));
+    const t = [el('td', '', 'You (the owner)'), el('td', '', 'no limit'), el('td', '', (o.running ? peopleWho(o.running) + ' running' : 'idle') + ' · ' + (o.served || 0) + ' served'), el('td', '', info.owner_tail), c5];
+    tr.append(...t); body.appendChild(tr);
+  }
+}
+function peopleEdit(tr, p) {
+  tr.textContent = '';
+  const n = el('input'), c = el('input'), w = el('input'), td = () => el('td');
+  n.value = p.name; n.maxLength = 40; c.type = 'number'; c.min = 1; c.max = 8; c.value = p.chats; w.type = 'number'; w.min = 1024; w.step = 1024; w.value = p.window || ''; w.placeholder = 'the window of the Start tab';
+  for (const i of [n, c, w]) i.className = 'nodirty';
+  const a = td(), b = td(), d = td(), e = td(), f = td();
+  a.append(n); b.append(c, document.createTextNode(' chats at once, longest chat '), w); d.textContent = ''; e.textContent = p.tail;
+  const save = el('button', 'go start small', 'Save'), cancel = el('button', 'sec small', 'Cancel');
+  save.onclick = async () => { try { await api('people', {op: 'edit', id: p.id, name: n.value, chats: Number(c.value) || 1, window: Number(w.value) || 0}); peopleEditing = ''; peopleSig = ''; say($('peoplemsg'), 'Saved. It applies when the engine is started again.', true); refresh(); } catch (x) { say($('peoplemsg'), x.message, false); } };
+  cancel.onclick = () => { peopleEditing = ''; peopleSig = ''; refresh(); };
+  f.append(save, cancel); tr.append(a, b, d, e, f);
+}
+$('padd').onclick = async () => {
+  try {
+    const name = $('pname').value.trim();
+    if (!name) { say($('peoplemsg'), 'Type a name first.', false); return; }
+    const r = await api('people', {op: 'add', name, chats: Number($('pchats').value) || 1, window: Number($('pwin').value) || 0});
+    $('pname').value = ''; $('pwin').value = ''; peopleSig = '';
+    say($('peoplemsg'), name + ' is added. Copy the key from their row and hand it over. It applies when the engine is started again.', true); refresh();
+  } catch (e) { say($('peoplemsg'), e.message, false); }
+};
+
+let skinSig = '';
+function skinApply(s) {
+  const k = s.config.skin || {};
+  document.body.dataset.theme = k.theme || 'dark';
+  const bg = $('bg'), dim = $('bgdim');
+  if (k.background) {
+    bg.style.backgroundImage = 'url("/launcher/skin/' + encodeURIComponent(k.background) + '")'; bg.style.display = 'block';
+    dim.style.background = 'rgba(var(--scrim),' + (k.dim === undefined ? 0.55 : k.dim) + ')'; dim.style.display = 'block';
+  } else { bg.style.display = 'none'; dim.style.display = 'none'; }
+}
+function skinDraw(s) {
+  skinApply(s);
+  const k = s.config.skin || {}, skins = s.skins || [];
+  const sig = JSON.stringify([skins, k]); if (sig === skinSig) return; skinSig = sig;
+  if (document.activeElement !== $('sktheme')) $('sktheme').value = k.theme || 'dark';
+  $('skdim').value = k.dim === undefined ? 0.55 : k.dim;
+  const fillSel = (id, first, cur) => {
+    const sel = $(id); sel.textContent = '';
+    for (const [v, t] of first) { const o = el('option', '', t); o.value = v; sel.appendChild(o); }
+    for (const x of skins) { const o = el('option', '', x.name); o.value = x.name; sel.appendChild(o); }
+    sel.value = cur;
+  };
+  fillSel('skbg', [['', 'none (the stock look)']], k.background || '');
+  const g = $('skgal'); g.textContent = '';
+  for (const x of skins) {
+    const d = el('div'), img = el('img'); img.src = '/launcher/skin/' + encodeURIComponent(x.name); img.alt = x.name; img.loading = 'lazy';
+    const mk = (label, fn) => { const b = el('button', 'sec small', label); b.onclick = fn; return b; };
+    d.append(img, el('div', 'nm', x.name), mk('Background', () => skinSet({background: x.name})), mk('Delete', () => skinDel(x.name)));
+    g.appendChild(d);
+  }
+  if (s.skin_dir) $('skhint').textContent = 'Your own pictures go in the gallery: add them here, or copy png / jpg / gif / webp / avif / svg files into ' + s.skin_dir + ' (they appear within seconds).';
+}
+async function refresh() { try { render(await api('state')); } catch (e) {} }
+async function skinSet(patch) { try { await api('config', {skin: patch}); say($('skmsg'), '', true); skinSig = ''; await refresh(); } catch (e) { say($('skmsg'), e.message, false); } }
+async function skinDel(name) {
+  if (!confirm('Delete the picture ' + name + '?')) return;
+  try { await api('skin', {action: 'delete', name}); skinSig = ''; say($('skmsg'), 'Deleted ' + name + '.', true); await refresh(); } catch (e) { say($('skmsg'), e.message, false); }
+}
+$('sktheme').onchange = () => skinSet({theme: $('sktheme').value});
+$('skbg').onchange = () => skinSet({background: $('skbg').value});
+$('skdim').onchange = () => skinSet({dim: Number($('skdim').value)});
+$('bskup').onclick = async () => {
+  const f = $('skfile').files[0];
+  if (!f) { say($('skmsg'), 'Choose a picture file first.', false); return; }
+  try {
+    const r = await fetch('/launcher/api/skin-upload?name=' + encodeURIComponent(f.name), {method: 'POST', headers: {'X-Launcher': '1', 'Content-Type': 'application/octet-stream'}, body: f});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error((j.error && j.error.message) || r.statusText);
+    $('skfile').value = ''; skinSig = ''; say($('skmsg'), 'Added ' + j.name + '. Use the Background button under it to make it the background.', true); await refresh();
+  } catch (e) { say($('skmsg'), e.message, false); }
+};
+
+const KINDS = {toolcall: 'broken tool call', toolmarkup: 'tool call cut off or written as text', thinking_only: 'thinking only', empty: 'empty reply', loop: 'looping', repeat_call: 'same tool call again and again',
+  summary_cut: 'summary cut off', summary_big: 'summary too long', engine_interrupted: 'engine stopped mid-reply', engine_error: 'engine reported an error', engine_closed: 'engine closed the connection (request not answered)'};
+const kindName = k => KINDS[k] || k;
+let failKind = '', failSig = '';
+const openFails = new Set();
+function failDetail(f) {
+  const td = el('td'); td.colSpan = 4;
+  const part = (title, text) => { if (!text) return; td.appendChild(el('h4', '', title)); td.appendChild(el('pre', '', text)); };
+  const meta = [];
+  if (f.finish) meta.push('ended with: ' + f.finish);
+  if (f.tokens && f.tokens.completion_tokens !== undefined) meta.push(f.tokens.completion_tokens + ' tokens written, prompt ' + f.tokens.prompt_tokens);
+  meta.push(f.stream ? 'streamed' : 'not streamed', 'kind of request: ' + f.class, 'model: ' + f.model, 'try number ' + f.attempt);
+  td.appendChild(el('div', 'hint', meta.join(' · ')));
+  part('What the model wrote as its answer', f.content);
+  part('What the model wrote as thinking', f.reasoning);
+  part('The tool calls it made', f.tool_calls);
+  part('Request settings', f.params ? JSON.stringify(f.params) : '');
+  if (f.clipped) td.appendChild(el('div', 'hint', 'A long text is shown with its middle left out (the start and the end are kept).'));
+  const tr = el('tr', 'fd'); tr.appendChild(td); return tr;
+}
+function failsDraw(r) {
+  const recs = r.records || [];
+  const sig = JSON.stringify([failKind, recs.map(x => x.seq), r.counts_all, r.counts_run]); if (sig === failSig) return; failSig = sig;
+  const sum = $('failsum'); sum.textContent = '';
+  const all = r.counts_all || {}, run = r.counts_run || {};
+  const mk = (k, label) => { const b = el('button', 'chip' + (failKind === k ? ' on' : ''), label); b.onclick = () => { failKind = k; failSig = ''; loadFails(); }; sum.appendChild(b); };
+  mk('', 'all (' + Object.values(all).reduce((a, b) => a + b, 0) + ')');
+  for (const k of Object.keys(all).sort()) mk(k, kindName(k) + ' ' + (run[k] || 0) + ' now / ' + all[k] + ' in the log');
+  const tb = $('fails'); tb.textContent = '';
+  $('failempty').textContent = recs.length ? '' : 'Nothing has gone wrong so far.';
+  for (const f of recs) {
+    const tr = el('tr', 'fr');
+    const what = el('td'); what.append(el('span', 'fk', kindName(f.kind)), el('div', 'hint', f.detail || ''));
+    tr.append(el('td', '', new Date(f.time).toLocaleString()), what, el('td', '', f.outcome || ''), el('td', '', f.id));
+    tb.appendChild(tr);
+    let det = null;
+    const toggle = () => { if (det) { det.remove(); det = null; openFails.delete(f.seq); } else { det = failDetail(f); tr.after(det); openFails.add(f.seq); } };
+    tr.onclick = toggle;
+    if (openFails.has(f.seq)) { det = failDetail(f); tr.after(det); }
+  }
+}
+async function loadFails() { try { failsDraw(await api('failures?limit=100' + (failKind ? '&kind=' + encodeURIComponent(failKind) : ''))); } catch (e) {} }
+
+let rqRows = [], rqLast = 0, rqSig = '';
+const RQ_KEEP = 200, RQ_BARS = 60;
+const rqNum = (v, d) => (v === null || v === undefined) ? '\u2013' : Number(v).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
+function rqSession(s) {
+  const m = /^engine-\d{8}-(\d\d)(\d\d)\d\d$/.exec(s || '');
+  return m ? 'engine started ' + m[1] + ':' + m[2] : (s === 'answers' ? 'answers that went through this launcher' : (s || ''));
+}
+function rqChart(box, rows, median) {
+  box.textContent = '';
+  const vals = rows.filter(r => r.decode_tps !== null && r.decode_tps !== undefined).slice(-RQ_BARS);
+  if (!vals.length) return;
+  const W = 600, H = 70, top = Math.max(...vals.map(r => r.decode_tps)), low = Math.min(...vals.map(r => r.decode_tps)), mx = Math.max(top, median || 0) * 1.08, bw = W / RQ_BARS;
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('class', 'rqsvg');
+  vals.forEach((r, i) => {
+    const h = Math.max(1, H * r.decode_tps / mx), b = document.createElementNS(ns, 'rect');
+    b.setAttribute('x', (RQ_BARS - vals.length + i) * bw + 0.5); b.setAttribute('y', H - h); b.setAttribute('width', bw - 1); b.setAttribute('height', h); b.setAttribute('class', 'rqbar');
+    const t = document.createElementNS(ns, 'title'); t.textContent = rqNum(r.decode_tps, 1) + ' tok/s'; b.appendChild(t);
+    svg.appendChild(b);
+  });
+  if (median) { const y = H - H * median / mx, l = document.createElementNS(ns, 'line'); l.setAttribute('x1', 0); l.setAttribute('x2', W); l.setAttribute('y1', y); l.setAttribute('y2', y); l.setAttribute('class', 'rqmed'); svg.appendChild(l); }
+  box.appendChild(svg);
+  box.appendChild(el('div', 'hint', 'Decode speed of the last ' + vals.length + ' requests that have it (tokens a second), the oldest on the left; the dashed line is the median of the last 20' + (median ? ': ' + rqNum(median, 1) : '') + '. Highest ' + rqNum(top, 1) + ', lowest ' + rqNum(low, 1) + '.'));
+}
+function rqDraw(sum) {
+  const s = sum || {}, kv = $('rqsum'); kv.textContent = '';
+  const put = (k, v) => { kv.appendChild(el('span', '', k)); kv.appendChild(el('span', '', v)); };
+  put('Requests listed', String(rqRows.length));
+  if (s.n) {
+    put('Decode speed (median of the last ' + s.n + ')', s.decode_tps_median === null || s.decode_tps_median === undefined ? '\u2013' : rqNum(s.decode_tps_median, 1) + ' tok/s');
+    put('First token (median of the last ' + s.n + ')', s.ttft_ms_median === null || s.ttft_ms_median === undefined ? '\u2013' : rqNum(s.ttft_ms_median, 0) + ' ms');
+    put('Acceptance (mean of ' + (s.accept_n || 0) + ' request' + (s.accept_n === 1 ? '' : 's') + ' that drafted)', s.accept_pct_mean === null || s.accept_pct_mean === undefined ? '\u2013' : rqNum(s.accept_pct_mean, 1) + ' %');
+  }
+  rqChart($('rqchart'), rqRows, s.decode_tps_median);
+  const tb = $('rqrows'); tb.textContent = '';
+  $('rqempty').textContent = rqRows.length ? '' : 'No request has finished yet in the newest engine session. Its numbers appear here as soon as one does.';
+  let cur = null;
+  const sep = name => { const tr = el('tr', 'rqsess'), td = el('td', '', '\u2014 ' + rqSession(name) + ' \u2014'); td.colSpan = 11; tr.appendChild(td); tb.appendChild(tr); };
+  for (const r of rqRows.slice().reverse()) {
+    if (cur !== null && r.session !== cur) sep(cur);
+    cur = r.session;
+    const tr = el('tr');
+    tr.title = r.id + ' \u00b7 ' + (r.source === 'log' ? "from the engine's own log" : "from the usage of the answer") + (r.wall_s !== null && r.wall_s !== undefined ? ' \u00b7 ' + rqNum(r.wall_s, 2) + ' s in all' : '');
+    const cell = (v, n) => tr.appendChild(el('td', n ? 'n' : '', v));
+    cell(r.time ? new Date(r.time).toLocaleTimeString() : '\u2013');
+    cell(r.who || '\u2013');
+    cell(rqNum(r.prompt, 0) + (r.cached ? ' (' + rqNum(r.cached, 0) + ')' : ''), true);
+    cell(rqNum(r.gen, 0), true);
+    cell(rqNum(r.ttft_ms, 0), true);
+    cell(rqNum(r.prefill_tps, 0), true);
+    cell(rqNum(r.decode_tps, 1), true);
+    cell(rqNum(r.accept_pct, 1), true);
+    cell(rqNum(r.tok_per_round, 2), true);
+    cell(r.spec || 'off');
+    cell(r.finish || '\u2013');
+    tb.appendChild(tr);
+  }
+  if (cur !== null) sep(cur);
+}
+async function loadReqs() {
+  if (document.body.dataset.tab !== 'measure') return;
+  try {
+    const r = await api('requests?since=' + rqLast);
+    if (r.last < rqLast) { rqRows = []; rqLast = 0; rqSig = ''; return; }
+    rqRows = rqRows.concat(r.items || []).slice(-RQ_KEEP); rqLast = r.last;
+    const sig = JSON.stringify([rqLast, r.summary]); if (sig === rqSig) return; rqSig = sig;
+    rqDraw(r.summary);
+  } catch (e) {}
+}
+
+function render(s) {
+  lastState = s;
+  if (!loaded || !dirty) fill(s);
+  const eng = s.engine, c = s.config;
+  engDraw(s); capsRefresh(s); gpuDraw(s); liveDraw(s); profDraw(s); peopleDraw(s); skinDraw(s); sampFill(s); sampRefresh(s); benchFill(s.config); apikeyDraw(s); tryDraw(s);
+  $('badge').textContent = eng.state; $('badge').className = 'badge ' + eng.state; $('bloglink').hidden = eng.state !== 'failed';
+  $('hdrinfo').textContent = eng.state === 'ready' ? 'serving on ' + s.base_url : (eng.state === 'starting' ? 'loading the model…' : (eng.error || ''));
+  {
+    const cnt = (s.proxy && s.proxy.counts) || {}, shut = cnt.engine_closed_connection || 0, lost = cnt.engine_closed_gave_up || 0, ec = $('engclosed');
+    if (lost > 0) { ec.className = 'alertbar bad'; ec.textContent = 'The engine closed ' + shut + ' new connection(s) at once with no answer, and ' + lost + ' request(s) were never answered: the people\'s tools got an error. The engine\'s web port is refusing connections. Look at the engine log (the line of each request says how many files the engine holds open) and at Failures (engine closed the connection).'; ec.hidden = false; }
+    else if (shut > 0) { ec.className = 'alertbar'; ec.textContent = 'The engine closed ' + shut + ' new connection(s) at once with no answer. The Launcher asked again and got answers, so nobody lost a request, but the engine\'s web port is refusing connections: look at the engine log (open files).'; ec.hidden = false; }
+    else { ec.hidden = true; ec.textContent = ''; }
+  }
+  const sel = chosen();
+  $('modelinfo').textContent = sel ? sel.path : ((s.models || []).length ? '' : 'No supported model file was found in ' + (c.model_dirs || []).join(', ') + '. Put one there, or add its folder under Model folders.');
+  const hints = [];
+  if (sel && sel.min_cards > 1) hints.push('This file is bigger than one card holds: it needs ' + sel.min_cards + ' or more cards' + ((s.gpus || []).length ? ' (this machine lists ' + s.gpus.length + ').' : '.'));
+  if (sel && !sel.verified) hints.push('Recognised by its name and size; the md5 is still being checked.');
+  if ((s.models_hidden || 0) > 0) hints.push(s.models_hidden + ' other model file(s) in these folders are not on the supported list and are hidden. Supported: ' + (s.supported || '') + '.');
+  $('modelhint').textContent = hints.join(' ');
+  dirDraw(s);
+  $('base').textContent = s.base_url; $('mid').textContent = c.engine.model_id;
+  $('win').textContent = (s.proxy.context_window || c.engine.max_context).toLocaleString() + ' tokens';
+  extShow(s.pi_extension);
+  $('bstart').disabled = eng.state === 'starting' || eng.state === 'ready'; $('bstop').disabled = eng.state === 'stopped' || eng.state === 'failed';
+  const d = c.donate; if (d && d.url) { const a = $('donate'); a.style.display = ''; a.textContent = d.label || 'Donate'; a.href = d.url; }
+  const kv = $('engkv'); kv.textContent = '';
+  const add = (k, v) => { const a = document.createElement('span'), b = document.createElement('span'); a.textContent = k; b.textContent = v; kv.append(a, b); };
+  add('State', eng.state + (eng.pid ? '  (pid ' + eng.pid + ')' : '')); if (eng.uptime_s !== undefined) add('Up', eng.uptime_s + ' s');
+  if (eng.free_vram_after_startup) add('Card memory free after start (measured by the engine)', eng.free_vram_after_startup);
+  if (eng.error) add('Problem', eng.error);
+  if (eng.memory) { add('Memory', eng.memory.summary); if (eng.memory.warning) add('Memory warning', eng.memory.warning); }
+  $('log').textContent = (eng.log_tail || []).join('\n');
+  const cn = $('counts'); cn.textContent = '';
+  const addc = (k, v) => { const a = document.createElement('span'), b = document.createElement('span'); a.textContent = k; b.textContent = v; cn.append(a, b); };
+  addc('Requests', s.proxy.requests + ' (' + s.proxy.repaired_requests + ' repaired)');
+  for (const [k, v] of Object.entries(s.proxy.counts || {})) addc(k, v);
+  const tb = $('events'); tb.textContent = '';
+  for (const ev of (s.proxy.recent || []).slice().reverse().slice(0, 40)) {
+    const tr = document.createElement('tr');
+    for (const t of [new Date(ev.time).toLocaleTimeString(), ev.id, ev.kind, ev.detail]) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }
+    tb.appendChild(tr);
+  }
+}
+
+let qwaitShown = null;
+const EFFORTS = {'27b': ['none', 'low', 'medium', 'xhigh'], flash: ['none', 'low', 'medium', 'high', 'xhigh'], '': ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']};
+const EFFORT_LABEL = {none: 'none: thinking off', minimal: 'minimal', low: 'low: short thinking', medium: 'medium: the usual amount of thinking', high: 'high: the same as xhigh', xhigh: 'xhigh: thinks longest and checks its work', max: 'max'};
+let effortFam = null;
+function effortFill(want) {
+  const m = chosen(), fam = m ? m.family : '', sel = $('sp_effort'), list = EFFORTS[fam] || EFFORTS[''], cur = want !== undefined ? want : sel.value;
+  if (effortFam !== fam) {
+    effortFam = fam; sel.textContent = '';
+    sel.appendChild(opt('', "the engine's own (xhigh)"));
+    for (const e of list) sel.appendChild(opt(e, EFFORT_LABEL[e]));
+  }
+  const off = $('sp_thinking').value === 'off';
+  sel.value = !off && list.includes(cur) ? cur : '';
+  sel.disabled = off;
+  sel.title = off ? 'Thinking is off, so there is no reasoning level to set.' : '';
+  $('efforthint').textContent = 'The level is one sentence the model\'s own chat template adds to the system prompt: xhigh = think carefully, check assumptions, weigh alternatives; low = keep the thinking brief; medium = nothing added, the usual amount; none = thinking off. Nothing chosen = xhigh.'
+    + (fam === '27b' ? ' This engine takes only these four levels, so only these are offered.' : '') + (m && m.effort_note ? ' ' + m.effort_note : '');
+}
+const SAMP = [['temperature', 'Temperature', 0, 2, 0.05], ['top_p', 'top_p', 0, 1, 0.05], ['top_k', 'top_k', 0, 100000, 1], ['min_p', 'min_p', 0, 1, 0.01],
+  ['presence_penalty', 'Presence penalty', -2, 2, 0.1], ['frequency_penalty', 'Frequency penalty', -2, 2, 0.1], ['repetition_penalty', 'Repetition penalty', 0.05, 2, 0.01], ['seed', 'Seed', 0, undefined, 1]];
+const SAMPPRE = [["Engine's own", {}],
+  ['Thinking mode (recommended)', {temperature: 1.0, top_p: 0.95, top_k: 20, min_p: 0, presence_penalty: 0, repetition_penalty: 1.0, thinking: 'on'}],
+  ['Precise coding (thinking)', {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0, presence_penalty: 0, thinking: 'on'}],
+  ['Chat (not thinking)', {temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0, presence_penalty: 1.5, thinking: 'off'}],
+  ['Greedy', {temperature: 0}], ["BetterBench's own (0.7)", {temperature: 0.7, top_p: 0.95, top_k: 20}]];
+let sampDirty = false;
+const sampChips = {};
+(function buildSamp() {
+  const g = $('sampgrid'); let row = null;
+  SAMP.forEach(([k, label, lo, hi, step], n) => {
+    if (n % 3 === 0) { row = el('div', 'row'); g.appendChild(row); }
+    const d = el('div'), l = el('label', '', label), i = el('input');
+    l.htmlFor = 'sp_' + k; i.id = 'sp_' + k; i.type = 'number'; i.className = 'nodirty'; i.step = step; if (lo !== undefined) i.min = lo; if (hi !== undefined) i.max = hi; i.placeholder = "engine's own";
+    i.addEventListener('input', () => { sampDirty = true; benchSamp(); });
+    d.append(l, i); row.appendChild(d);
+  });
+  for (const id of ['sp_thinking', 'sp_effort', 'sp_apply']) $(id).addEventListener('change', () => { sampDirty = true; benchSamp(); });
+  for (const [name, v] of SAMPPRE) { const b = el('button', 'chip', name); b.onclick = () => { sampSet(v); sampDirty = true; benchSamp(); }; sampChips[name] = b; $('samppre').appendChild(b); }
+})();
+function sampSet(v) {
+  for (const [k] of SAMP) $('sp_' + k).value = (v[k] === undefined || v[k] === null) ? '' : v[k];
+  $('sp_thinking').value = v.thinking || ''; effortFill(v.reasoning_effort || '');
+}
+function sampForm() {
+  const o = {};
+  for (const [k] of SAMP) { const t = $('sp_' + k).value.trim(); if (t !== '') o[k] = (k === 'top_k' || k === 'seed') ? Math.trunc(Number(t)) : Number(t); }
+  if ($('sp_thinking').value) o.thinking = $('sp_thinking').value;
+  if (!$('sp_effort').disabled && $('sp_effort').value) o.reasoning_effort = $('sp_effort').value;
+  o.apply_to_clients = $('sp_apply').checked;
+  return o;
+}
+const sampText = o => { const p = []; for (const [k] of SAMP) if (o[k] !== undefined) p.push(k + ' ' + o[k]); if (o.thinking) p.push('thinking ' + o.thinking); if (o.reasoning_effort) p.push('effort ' + o.reasoning_effort); if (p.length) return p.join(', '); const w = sampOwnSet(); return w.temperature === undefined ? 'the engine\'s own' : 'the engine\'s own (the benchmark then sends temperature ' + sampNum('temperature', w.temperature) + ', top_p ' + sampNum('top_p', w.top_p) + ', top_k ' + sampNum('top_k', w.top_k) + ')'; };
+function benchSamp() { $('b_samp').textContent = 'Sampling for this run: ' + sampText(sampForm()) + '  (set it under Tune, in the Sampling box)'; sampOwnRefresh(); }
+const sampName = k => k.replace('_penalty', '');
+const sampNum = (k, v) => (k === 'top_k' || k === 'seed' || !Number.isInteger(v)) ? String(v) : v.toFixed(1);
+function sampOwnSet() {
+  const m = chosen(), o = (lastState && lastState.sampling_own || {})[m ? m.family : '27b'] || {};
+  return o[$('sp_thinking').value === 'off' ? 'non_thinking' : 'thinking'] || {};
+}
+function sampFixedSet() {
+  const m = chosen();
+  return (lastState && lastState.sampling_fixed || {})[m ? m.family : '27b'] || {};
+}
+function sampMatches(v) {
+  for (const [k] of SAMP) { const t = $('sp_' + k).value.trim(); if (v[k] === undefined ? t !== '' : (t === '' || Number(t) !== v[k])) return false; }
+  return ($('sp_thinking').value || '') === (v.thinking || '') && ($('sp_effort').value || '') === (v.reasoning_effort || '');
+}
+function sampOwnRefresh() {
+  effortFill();
+  const own = sampOwnSet(), off = $('sp_thinking').value === 'off', fixed = sampFixedSet();
+  const fixedOf = k => ($('sp_' + k).disabled ? fixed[k] : undefined);
+  const ownText = Object.keys(own).length ? SAMP.filter(([k]) => own[k] !== undefined || fixedOf(k) !== undefined).map(([k]) => sampName(k) + ' ' + (fixedOf(k) !== undefined ? sampNum(k, fixedOf(k)) + ' (fixed)' : sampNum(k, own[k]))).join(' · ') : '';
+  for (const [k] of SAMP) $('sp_' + k).placeholder = fixedOf(k) !== undefined ? sampNum(k, fixedOf(k)) + ' (fixed)' : own[k] !== undefined ? sampNum(k, own[k]) + " (engine's own)" : (k === 'seed' ? "random (engine's own)" : "engine's own");
+  for (const [name, v] of SAMPPRE) {
+    const b = sampChips[name]; if (!b) continue;
+    b.classList.toggle('on', sampMatches(v));
+    const set = SAMP.filter(([k]) => v[k] !== undefined).map(([k]) => sampName(k) + ' ' + sampNum(k, v[k])).concat(v.thinking ? ['thinking ' + v.thinking] : []).join(' · ');
+    b.title = set ? set + '. Every box left empty: the engine\'s own.' : 'All boxes empty, nothing is sent. The engine uses its own' + (ownText ? ' (' + (off ? 'thinking off' : 'thinking on') + '): ' + ownText : '') + '.';
+  }
+  const parts = []; let star = false;
+  for (const [k] of SAMP) {
+    const i = $('sp_' + k);
+    if (i.disabled) { if (fixed[k] !== undefined) parts.push(sampName(k) + ' ' + sampNum(k, fixed[k]) + ' (fixed)'); continue; }
+    const t = i.value.trim();
+    if (t !== '') parts.push(sampName(k) + ' ' + (isFinite(Number(t)) ? sampNum(k, Number(t)) : t));
+    else if (own[k] !== undefined) { parts.push(sampName(k) + ' ' + sampNum(k, own[k]) + '*'); star = true; }
+    else if (k === 'seed') { parts.push('seed random*'); star = true; }
+  }
+  const th = $('sp_thinking').value; if (th) parts.push('thinking ' + th); else { parts.push('thinking on*'); star = true; }
+  if ($('sp_effort').value) parts.push('reasoning level ' + $('sp_effort').value);
+  const anyFixed = parts.some(p => p.endsWith(' (fixed)'));
+  $('sampnow').textContent = 'In effect: ' + parts.join(' · ') + ((star || anyFixed) ? '   (' + [star ? '* = the engine\'s own' : '', anyFixed ? 'fixed = the only value this engine takes' : ''].filter(Boolean).join(', ') + ')' : '');
+}
+function capsRefresh(s) {
+  const caps = s.engine_caps || {}, m = chosen(), fam = m ? m.family : '';
+  const no = !!s.config.engine.bin && fam !== 'flash' && caps.embed_host === false;
+  const cb = $('embedhost'); cb.disabled = no; if (no) cb.checked = false;
+  $('embednote').textContent = no ? 'This engine program has no such switch (it is an older or experimental build), so nothing is sent to it. The latest engine program has it.' : '';
+}
+function sampFill(s) {
+  if (sampDirty) return;
+  const c = s.config.sampling || {};
+  sampSet(c); $('sp_apply').checked = !!c.apply_to_clients; benchSamp();
+}
+function sampRefresh(s) {
+  const m = chosen(), fam = m ? m.family : '', refused = (s.sampling_refused || {})[fam] || [], none = (s.sampling_none || {})[fam] || [], name = FAMNAME[fam] || fam;
+  for (const [k] of SAMP) {
+    const i = $('sp_' + k), off = refused.includes(k); i.disabled = off;
+    const only = k === 'repetition_penalty' ? '1.0' : '0';
+    i.title = !off ? '' : none.includes(k) ? 'The ' + name + ' engine has no ' + sampName(k) + ' penalty: it does not read the setting, so this box would change nothing (' + only + ' is off). To make it repeat itself less, use the presence penalty.'
+      : 'The ' + name + ' engine does not take this setting (it only accepts ' + only + ', so every request gets ' + only + ').';
+  }
+  const fixed = (s.sampling_fixed || {})[fam] || {}, ownSets = (s.sampling_own || {})[fam] || {}, only1 = refused.filter(k => !none.includes(k)), gone = refused.filter(k => none.includes(k));
+  $('samphint').textContent = 'Empty = not sent: the engine uses its own value, written in the box (on the 27B it depends on thinking: with thinking off it is 0.7, 0.8, 20 and presence 1.5).'
+    + (ownSets.thinking && JSON.stringify(ownSets.thinking) === JSON.stringify(ownSets.non_thinking) ? ' The ' + name + ' engine uses the same numbers with thinking on or off.' : '')
+    + (only1.length ? ' The ' + name + ' engine takes only one value of ' + only1.map(k => sampName(k) + (fixed[k] !== undefined ? ' ' + sampNum(k, fixed[k]) : '')).join(', ')
+      + ': those boxes are greyed out with that value, and it is never sent (it changes nothing).' : '')
+    + (gone.length ? ' The ' + name + ' engine has no ' + gone.map(k => sampName(k) + ' penalty').join(', ') + ' (it ignores the setting): that box is greyed out at ' + gone.map(k => sampNum(k, fixed[k] !== undefined ? fixed[k] : 1)).join(', ')
+      + ', which is off. To make it repeat itself less, use the presence penalty (the loop guard does).' : '')
+    + ' The benchmark always uses these; your tools get them only when the box above is ticked.';
+  sampOwnRefresh();
+}
+$('bsamp').onclick = async () => { try { await api('config', {sampling: sampForm()}); sampDirty = false; say($('sampmsg'), 'Saved.', true); await refresh(); } catch (e) { say($('sampmsg'), e.message, false); } };
+
+let benchDirty = false, shownRun = '', cmpPick = [], histSig = '', resSig = '';
+document.querySelectorAll('#benchsec input.nodirty,#benchsec select.nodirty').forEach(e => e.addEventListener('input', () => { benchDirty = true; }));
+const benchMode = () => { $('b_passescell').style.display = $('b_mode').value === 'custom' ? '' : 'none'; };
+$('b_mode').addEventListener('change', benchMode);
+function benchFill(c) {
+  if (benchDirty) return;
+  const b = c.bench || {};
+  $('b_decode').checked = !!b.decode; $('b_prefill').checked = !!b.prefill; $('b_conc').checked = !!b.concurrency;
+  $('b_mode').value = b.quick ? 'quick' : ((b.passes || 0) === 0 ? 'full' : 'custom');
+  $('b_passes').value = b.passes || ''; $('b_depths').value = (b.depths || []).join(','); $('b_cats').value = (b.categories || []).join(',');
+  benchMode();
+}
+function benchForm() {
+  const m = $('b_mode').value, depths = $('b_depths').value.split(/[,\s]+/).filter(x => x !== '').map(Number);
+  if (depths.some(x => !Number.isFinite(x))) throw new Error('Prompt sizes must be numbers.');
+  return {decode: $('b_decode').checked, prefill: $('b_prefill').checked, concurrency: $('b_conc').checked, quick: m === 'quick',
+    passes: m === 'custom' ? Math.trunc(Number($('b_passes').value) || 0) : 0, categories: $('b_cats').value.split(/[,\s]+/).filter(x => x !== ''), depths: depths.map(Math.trunc)};
+}
+const fmt = (x, d = 1) => (x === undefined || x === null || !Number.isFinite(x)) ? '-' : x.toFixed(d);
+const fmtDur = t => { t = Math.max(0, Math.round(t)); const m = Math.floor(t / 60); return (m ? m + ' min ' : '') + (t % 60) + ' s'; };
+function mkTable(head, rows, sum) {
+  const t = el('table'), th = el('thead'), hr = el('tr');
+  head.forEach((h, n) => { const c = el('th', n ? 'n' : '', h); hr.appendChild(c); });
+  th.appendChild(hr); t.appendChild(th);
+  const tb = el('tbody');
+  const add = (r, cls) => { const tr = el('tr', cls); r.forEach((v, n) => tr.appendChild(el('td', n ? 'n' : '', v))); tb.appendChild(tr); };
+  rows.forEach(r => add(r)); if (sum) add(sum, 'sum');
+  t.appendChild(tb); return t;
+}
+function benchResult(e) {
+  const box = $('bbres'); box.textContent = '';
+  if (!e) return;
+  const sum = e.summary, kv = el('div', 'kv');
+  const add = (k, v) => { kv.append(el('span', '', k), el('span', '', v)); };
+  add('Run', (e.label || e.id) + '  (' + e.id + ')');
+  add('State', e.state + (e.err ? ' - ' + e.err : ''));
+  add('Model file', e.model); add('Engine program', e.engine); add('Engine settings', e.settings);
+  add('Sampling', sum && sum.notes && sum.notes.sampling ? sum.notes.sampling : '-');
+  if (sum) add('Benchmark', sum.version + ', ' + sum.passes + ' passes per kind of work');
+  box.appendChild(kv);
+  if (e.client_requests > 0) box.appendChild(el('div', 'msg err', e.client_requests + ' request(s) from your tools used the engine during this run: its speeds include that load.'));
+  if ((e.left_out || []).length) box.appendChild(el('div', 'hint', 'Not sent, because this engine does not take them: ' + e.left_out.join(', ') + '.'));
+  if (!sum) return;
+  if ((sum.categories || []).length) {
+    box.appendChild(el('h2', '', 'Decode speed')); box.lastChild.style.marginTop = '12px';
+    const rows = sum.categories.map(c => [c.name, c.runs + (c.failed ? ' (+' + c.failed + ' failed)' : ''), fmt(c.decode), fmt(c.iqr), fmt(c.cv) + ' %', fmt(c.ttft_ms, 0), fmt(c.tok_per_update, 2)]);
+    box.appendChild(mkTable(['Kind of work', 'Runs', 'Decode tok/s (median)', '± IQR', 'Spread (CV)', 'First token (ms)', 'Tokens per update'], rows,
+      sum.combined_decode !== undefined ? ['Combined (weighted)', '', fmt(sum.combined_decode), '', '', fmt(sum.combined_ttft_ms, 0), ''] : null));
+  }
+  if ((sum.prefill || []).length) {
+    box.appendChild(el('h2', '', 'Prompt processing')); box.lastChild.style.marginTop = '12px';
+    box.appendChild(mkTable(['Prompt size', 'Prompt tokens (median)', 'Prompt tok/s (median)', 'First token (s)', 'Runs'],
+      sum.prefill.map(p => p.skipped ? [p.depth.toLocaleString(), 'did not fit the context', '', '', ''] : [p.depth.toLocaleString(), fmt(p.prompt_tokens, 0), fmt(p.pp_tps, 0), fmt(p.ttft_ms / 1000, 2), p.runs])));
+  }
+  if ((sum.concurrency || []).length) {
+    box.appendChild(el('h2', '', 'Several at once')); box.lastChild.style.marginTop = '12px';
+    box.appendChild(mkTable(['Requests at once', 'Finished', 'All together tok/s', 'Each request tok/s (median)', 'First token (ms)'],
+      sum.concurrency.map(c => [c.level, c.ok + ' of ' + c.requests, fmt(c.aggregate_tps), fmt(c.decode), fmt(c.ttft_ms, 0)])));
+  }
+}
+function benchHist(list) {
+  const box = $('bbhist'); box.textContent = '';
+  if (!list.length) { box.appendChild(el('div', 'hint', 'No runs yet.')); return; }
+  for (const e of list) {
+    const row = el('div', 'prof'), t = el('div'), s = e.summary;
+    const cb = el('input'); cb.type = 'checkbox'; cb.style.flex = '0 0 auto'; cb.style.width = 'auto'; cb.disabled = !s; cb.checked = cmpPick.includes(e.id);
+    cb.onchange = () => { cmpPick = cmpPick.filter(x => x !== e.id); if (cb.checked) cmpPick.push(e.id); if (cmpPick.length > 2) cmpPick.shift(); histSig = ''; benchDraw(lastBench); };
+    const bits = [];
+    if (s && s.combined_decode !== undefined) bits.push('decode ' + fmt(s.combined_decode) + ' tok/s');
+    const deep = s && (s.prefill || []).filter(p => !p.skipped).slice(-1)[0]; if (deep) bits.push('prompt ' + fmt(deep.pp_tps, 0) + ' tok/s at ' + deep.depth.toLocaleString());
+    const head = el('b', '', e.label || e.id); head.append(' ', el('span', 'st ' + e.state, e.state));
+    t.append(head, el('small', '', e.id + ' · ' + e.model + ' · ' + e.settings + (bits.length ? ' · ' + bits.join(' · ') : '')));
+    const mk = (label, fn) => { const b = el('button', 'sec small', label); b.onclick = fn; return b; };
+    const btns = [mk('Show', () => { shownRun = e.id; resSig = ''; benchDraw(lastBench); })];
+    if (s) { const a = el('a', 'sec small', 'Results file'); a.href = '/launcher/bench/' + e.id + '/results.json'; a.download = e.id + '-results.json'; a.style.cssText = 'padding:3px 9px;border:1px solid var(--line);border-radius:7px;background:var(--btn);color:var(--txt);text-decoration:none;font-size:12px'; btns.push(a); }
+    btns.push(mk('Delete', async () => { if (!confirm('Delete the run ' + e.id + '?')) return; try { await api('bench-delete', {id: e.id}); histSig = ''; resSig = ''; await benchPoll(); } catch (er) { say($('bbmsg'), er.message, false); } }));
+    row.append(cb, t, ...btns); box.appendChild(row);
+  }
+}
+let lastBench = null;
+function benchDraw(b) {
+  if (!b) return;
+  lastBench = b;
+  const run = b.run, m = run && run.meta, running = !!m && m.state === 'running';
+  if (b.dir) $('bbdir').textContent = b.dir;
+  $('bbtool').textContent = running ? '' : (b.ready ? 'The engine is running: ready to measure. Nothing else to install.' : ((b.not_ready || 'The engine is not running.') + ' Start it on the Start tab first, then come back here.'));
+  $('bbrun').disabled = running || !b.ready; $('bbstop').disabled = !running;
+  const rb = $('bbrunbox'); rb.textContent = '';
+  if (running) {
+    const pr = el('progress'); pr.max = Math.max(m.steps, 1); pr.value = Math.max(0, m.steps_done - 1);
+    rb.append(el('div', 'hint', 'Running for ' + fmtDur(run.elapsed_s) + ': step ' + Math.max(m.steps_done, 1) + ' of about ' + m.steps + ' - ' + (run.phase || 'starting...')), pr, el('pre', '', (run.lines || []).join('\n')));
+  } else if (m && (m.state === 'failed' || m.state === 'interrupted')) {
+    rb.append(el('div', 'msg err', 'The last run ' + m.state + ': ' + (m.err || '')));
+  }
+  const hist = b.history || [];
+  if (!shownRun || !hist.some(e => e.id === shownRun)) shownRun = ((hist.find(e => e.summary) || hist[0]) || {}).id || '';
+  const hs = JSON.stringify([hist.map(e => [e.id, e.state, !!e.summary]), cmpPick]); if (hs !== histSig) { histSig = hs; benchHist(hist); }
+  const shown = hist.find(e => e.id === shownRun) || null;
+  const rs = JSON.stringify([shownRun, shown && shown.state, shown && !!shown.summary, shown && shown.ended]); if (rs !== resSig) { resSig = rs; benchResult(shown); }
+}
+async function benchPoll() { try { benchDraw(await api('bench')); } catch (e) {} }
+$('bbrun').onclick = async () => {
+  try {
+    const r = await api('bench-start', {label: $('b_label').value.trim(), bench: benchForm(), sampling: sampForm()});
+    benchDirty = false; sampDirty = false; shownRun = r.id; resSig = ''; histSig = '';
+    say($('bbmsg'), 'Started. Do not use your tools until it is done.', true); await benchPoll();
+  } catch (e) { say($('bbmsg'), e.message, false); }
+};
+$('bbstop').onclick = async () => { try { await api('bench-stop', {}); say($('bbmsg'), 'Stopped.', true); await benchPoll(); } catch (e) { say($('bbmsg'), e.message, false); } };
+$('bbcmp').onclick = async () => {
+  if (cmpPick.length !== 2) { say($('bbmsg'), 'Tick two finished runs first.', false); return; }
+  try {
+    const r = await api('bench-compare', {a: cmpPick[0], b: cmpPick[1]}), pre = $('bbcmptext');
+    pre.style.display = ''; pre.textContent = r.text; say($('bbmsg'), '', true);
+  } catch (e) { say($('bbmsg'), e.message, false); }
+};
+
+let tick = 0, ended = false, shortcutOn = false;
+async function poll() { if (ended) return; try { render(await api('state')); if (tick % 3 === 0) loadFails(); loadReqs(); if (tick % 10 === 0) reqLoad(); tick++; benchPoll(); } catch (e) { $('hdrinfo').textContent = 'launcher not reachable'; } setTimeout(poll, 2000); }
+function reqDraw(d) {
+  const box = $('reqlist'); box.textContent = '';
+  for (const c of d.checks) {
+    const row = el('div', 'req ' + c.status), body = el('div', 'rbody');
+    row.appendChild(el('span', 'mark', c.status === 'ok' ? '\u2713' : c.status === 'warn' ? '!' : '\u2717'));
+    body.appendChild(el('div', '', c.title + ': ' + c.detail));
+    if (c.status !== 'ok') {
+      if (c.fix) body.appendChild(el('small', 'hint', c.fix));
+      if (c.cmd) {
+        const cp = el('button', 'sec small', 'Copy');
+        cp.onclick = async () => { try { await navigator.clipboard.writeText(c.cmd); cp.textContent = 'Copied'; } catch (e) { cp.textContent = 'Select and copy it yourself'; } };
+        body.append(el('code', '', c.cmd), cp);
+      }
+      if (c.can_fix) { const b = el('button', 'sec small', 'Do it for me'); b.onclick = () => reqFix(c.id, b); body.appendChild(b); }
+    }
+    row.appendChild(body); box.appendChild(row);
+  }
+  const bd = $('reqbadge'); bd.textContent = d.summary; bd.className = 'badge ' + (d.status === 'ok' ? 'ready' : d.status === 'warn' ? 'starting' : 'failed');
+  $('reqsec').classList.toggle('ok', d.status === 'ok');
+  shortcutOn = !!d.shortcut; $('bshort').textContent = shortcutOn ? 'Remove from application menu' : 'Add to application menu';
+}
+async function reqLoad() { try { reqDraw(await api('requirements')); } catch (e) { say($('reqmsg'), e.message, false); } }
+async function reqFix(id, btn) {
+  btn.disabled = true; say($('reqmsg'), 'Waiting for the system\'s password window...', true);
+  try { const r = await api('fix', {id}); say($('reqmsg'), r.message, true); } catch (e) { say($('reqmsg'), e.message, false); }
+  btn.disabled = false; reqLoad();
+}
+$('breq').onclick = reqLoad;
+$('bshort').onclick = async () => {
+  try {
+    const r = await api('shortcut', {action: shortcutOn ? 'remove' : 'install'});
+    say($('reqmsg'), r.installed ? 'Added to the application menu: look for Starlight (it can take a moment to appear). File: ' + r.path : 'Removed from the application menu.', true); reqLoad();
+  } catch (e) { say($('reqmsg'), e.message, false); }
+};
+$('ramgib').addEventListener('input', ramBoxTyped);
+$('ramgib').addEventListener('change', () => { ramBoxTyped(); if (lastState) ramBoxDraw(lastState); });
+$('ramdetect').onclick = ramBoxDetect;
+$('bquit').onclick = async () => {
+  if (!confirm('Quit the launcher? It stops a benchmark that is running and the engine this launcher started.')) return;
+  try { await api('quit', {}); ended = true; document.body.textContent = ''; const p = el('p', '', 'The launcher has stopped. You can close this window.'); p.style.cssText = 'padding:40px;font:16px system-ui'; document.body.appendChild(p); }
+  catch (e) { alert(e.message); }
+};
+$('bstart').onclick = async () => { try { await api('start', form()); dirty = false; say($('msg'), 'Starting on ' + cardName() + '. Loading the model takes from half a minute to several minutes (the first start after a download is the slowest); the top of the page says "serving" when it is ready.', true); } catch (e) { say($('msg'), e.message, false); } };
+$('bstop').onclick = async () => { try { await api('stop', {}); say($('msg'), 'Stopped.', true); } catch (e) { say($('msg'), e.message, false); } };
+$('bpi').onclick = async () => { try { await api('config', form()); dirty = false; const r = await api('pi-models', {max_tokens: Number($('maxtok').value) || 0}); say($('pimsg'), 'Written to ' + r.path + ' (provider ' + r.provider + ').', true); } catch (e) { say($('pimsg'), e.message, false); } };
+const extShow = e => { $('extstat').textContent = e ? (e.installed ? (e.current ? 'installed, current' : 'installed, a different version (Install updates it; the old file is kept as a backup)') : 'not installed') + ' - ' + e.path : ''; $('bext').textContent = e && e.installed && !e.current ? 'Update' : 'Install'; };
+$('bext').onclick = async () => { try { const r = await api('pi-extension', {action: 'install'}); extShow(r.extension); say($('extmsg'), r.already ? 'Already installed and current.' : 'Installed' + (r.backup ? ' (old file kept as ' + r.backup + ')' : '') + '. Restart pi.', true); } catch (e) { say($('extmsg'), String(e.message || e), false); } };
+$('bextx').onclick = async () => { try { const r = await api('pi-extension', {action: 'remove'}); extShow(r.extension); say($('extmsg'), r.removed ? 'Removed (kept as ' + r.kept + ').' : 'It was not installed.', true); } catch (e) { say($('extmsg'), String(e.message || e), false); } };
+let keySig = '';
+function apikeyDraw(s) {
+  const k = s.api_key || {needed: false, source: 'none', tail: '', placeholder: 'starlight-local'}, box = $('apikeyline');
+  const running = s.engine.state === 'starting' || s.engine.state === 'ready', sig = JSON.stringify([k, running]);
+  if (sig === keySig) return; keySig = sig;
+  box.textContent = '';
+  const out = el('span', 'hint', ''); out.id = 'apikeymsg'; out.setAttribute('aria-live', 'polite');
+  const btn = (id, text, op, why) => {
+    const b = el('button', 'sec small', text); b.id = id; b.type = 'button';
+    if (op !== 'copy' && running) { b.disabled = true; b.title = 'Stop the engine first: it is given the key when it starts.'; }
+    else if (why) b.title = why;
+    b.onclick = () => keyOp(op, out);
+    return b;
+  };
+  if (!k.needed) {
+    const word = el('span', 'hint', 'A tool that insists on a key can be given any word, for example '); word.append(el('code', '', k.placeholder || 'starlight-local'), '.');
+    box.append(el('span', '', 'none needed.'), btn('bkeymake', 'Make a key', 'make', 'Makes a key the engine will ask for; every tool then has to carry it.'), word);
+  } else if (k.source === 'people') {
+    box.append(el('span', '', "The owner's key, ending " + k.tail + ' (it has no limit).'), btn('bkeycopy', 'Copy', 'copy'), el('span', 'hint', 'Each person has their own key: see People.'));
+  } else {
+    box.append(el('span', '', 'Key ending ' + k.tail + '.'), btn('bkeycopy', 'Copy', 'copy'), btn('bkeymake', 'Make a new key', 'make', 'Replaces the key; the tools that carry the old one stop working until they carry the new one.'), btn('bkeyclear', 'Remove key', 'clear', 'The engine stops asking for a key.'));
+  }
+  box.appendChild(out);
+}
+async function keyOp(op, out) {
+  try {
+    const r = await api('apikey', {op});
+    if (op === 'copy') {
+      try { await navigator.clipboard.writeText(r.key); say(out, 'Copied.', true); } catch (e) { window.prompt('Copy this:', r.key); }
+    } else {
+      keySig = ''; render(await api('state')); say($('apikeymsg') || out, op === 'make' ? 'A new key is saved (ending ' + r.tail + '). The engine is given it at its next start; copy it with Copy.' : 'The key is removed. The engine stops asking for one at its next start.', true);
+    }
+  } catch (e) { say(out, e.message, false); }
+}
+
+let tryBusy = false;
+function tryDraw(s) {
+  const ready = s.engine.state === 'ready';
+  $('tryprompt').disabled = !ready || tryBusy; $('btry').disabled = !ready || tryBusy;
+  $('tryprompt').placeholder = ready ? 'Ask the model something' : 'Start the model, then ask it something here';
+}
+async function tryAsk() {
+  const q = $('tryprompt').value.trim(); if (!q || tryBusy) return;
+  tryBusy = true; $('btry').disabled = true; $('tryprompt').disabled = true; $('tryanswer').textContent = '';
+  say($('trymeta'), 'Asking the model...', true);
+  try {
+    const r = await api('try', {prompt: q}), secs = (r.seconds || 0).toFixed(1), n = r.completion_tokens || 0;
+    $('tryanswer').textContent = r.text || '(the model sent no text)';
+    say($('trymeta'), (n ? nfmt(n) + ' tokens in ' + secs + ' s' + (r.seconds > 0 ? ' (' + (n / r.seconds).toFixed(1) + ' a second)' : '') : 'answered in ' + secs + ' s') + ', through this launcher\'s own address' + (r.finish === 'length' ? '. The answer was cut where this box stops (512 tokens).' : '.'), true);
+  } catch (e) { say($('trymeta'), e.message, false); }
+  tryBusy = false; if (lastState) tryDraw(lastState);
+}
+$('btry').onclick = tryAsk;
+$('tryprompt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tryAsk(); } });
+
+const TABNAMES = ['start', 'use', 'people', 'tune', 'measure', 'look'];
+function tabShow(name, focus) {
+  if (!TABNAMES.includes(name)) name = 'start';
+  for (const sec of document.querySelectorAll('main > section')) sec.hidden = (sec.dataset.tab || 'start') !== name;
+  for (const b of document.querySelectorAll('#tabs [role=tab]')) { const on = b.dataset.go === name; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); }
+  $('panel').setAttribute('aria-labelledby', 'tab-' + name);
+  try { history.replaceState(null, '', name === 'start' ? location.pathname + location.search : '#' + name); } catch (e) {}
+  document.body.dataset.tab = name;
+  if (name === 'measure') loadReqs();
+}
+document.querySelectorAll('#tabs [role=tab]').forEach(b => {
+  b.onclick = () => tabShow(b.dataset.go);
+  b.addEventListener('keydown', e => {
+    const i = TABNAMES.indexOf(b.dataset.go); let to = -1;
+    if (e.key === 'ArrowRight') to = (i + 1) % TABNAMES.length; else if (e.key === 'ArrowLeft') to = (i + TABNAMES.length - 1) % TABNAMES.length; else if (e.key === 'Home') to = 0; else if (e.key === 'End') to = TABNAMES.length - 1;
+    if (to >= 0) { e.preventDefault(); tabShow(TABNAMES[to], true); }
+  });
+});
+$('bloglink').onclick = () => { tabShow('start'); $('log').scrollIntoView({block: 'center'}); };
+$('reqtoggle').onclick = () => { const o = $('reqsec').classList.toggle('open'); $('reqtoggle').textContent = o ? 'hide' : 'details'; $('reqtoggle').setAttribute('aria-expanded', o ? 'true' : 'false'); };
+
+const FOLD_MIN = 150, FOLD_SEL = 'main .hint, main .note, main .lim > div, main .tog small, main #modelmissing';
+let foldN = 0, foldObs = null;
+const foldLead = t => {
+  t = t.replace(/\s+/g, ' ').trim();
+  const m = t.match(/^(.{30,170}?[.!?])(\s|$)/);
+  if (!m) return t.slice(0, 130).replace(/\s+\S*$/, '') + '\u2026';
+  let lead = m[1];
+  if (lead.length < 80) { const n = t.slice(lead.length).trim().match(/^(.{20,120}?[.!?])(\s|$)/); if (n && lead.length + 1 + n[1].length <= 200) lead += ' ' + n[1]; }
+  return lead;
+};
+const foldKey = e => 'f:' + (e.id || ((e.closest('[id]') || {}).id || 'page') + ':' + (e.textContent || '').trim().slice(0, 28));
+function foldMake(e) {
+  const lab = e.closest('label.tog'), bar = el('div', 'fold-bar'), ld = el('span', 'lead', ''), b = el('button', 'why', 'Why?');
+  b.type = 'button'; if (!e.id) e.id = 'fold' + (++foldN); b.setAttribute('aria-controls', e.id);
+  const k = foldKey(e), put = open => { e.classList.toggle('folded', !open); bar.classList.toggle('open', open); b.setAttribute('aria-expanded', open ? 'true' : 'false'); b.textContent = open ? 'Hide' : (e.dataset.why || 'Why?'); if (open) foldOpen.add(k); else foldOpen.delete(k); };
+  b.onclick = () => put(e.classList.contains('folded'));
+  bar.append(ld, b); if (lab) lab.after(bar); else e.before(bar);
+  e._fold = {bar, ld, b, put};
+  put(foldOpen.has(k));
+  return e._fold;
+}
+function foldApply() {
+  if (foldObs) foldObs.disconnect();
+  try {
+    for (const e of document.querySelectorAll(FOLD_SEL)) {
+      if (e.closest('#reqsec') || e.closest('details') || e.classList.contains('keep')) continue;
+      const t = (e.textContent || '').trim(), f = e._fold;
+      if (t.length >= FOLD_MIN) {
+        const x = f || foldMake(e); const lead = foldLead(t); if (x.ld.textContent !== lead) x.ld.textContent = lead;
+      } else if (f && t.length < FOLD_MIN * 0.8) { f.bar.remove(); e.classList.remove('folded'); delete e._fold; }
+    }
+  } finally { if (foldObs) foldObs.observe(document.querySelector('main'), {childList: true, subtree: true, characterData: true}); }
+}
+let foldTimer = null;
+foldObs = new MutationObserver(() => { clearTimeout(foldTimer); foldTimer = setTimeout(foldApply, 120); });
+window.addEventListener('hashchange', () => tabShow((location.hash || '').slice(1)));
+tabShow((location.hash || '').slice(1), false); foldApply();
+window.addEventListener('pagehide', function () { if (!ended) { try { navigator.sendBeacon('/launcher/api/bye', ''); } catch (e) {} } });
+poll();
+</script>
+</body>
+</html>

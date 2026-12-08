@@ -1,0 +1,30 @@
+#pragma once
+#include "core/gpu_runtime.h"
+
+#include "core/arena.h"
+#include "core/tensor.h"
+#include "starlight/ops/linear.h"
+#include "ops/linear/fp8/fp8_a8_plan.h"
+#include <cstddef>
+#include <cstdint>
+
+namespace starlight::ops::detail {
+
+[[nodiscard]] std::size_t fp8_attn_input_workspace_capacity_bytes(LinearPolicy policy,
+                                                                  std::int32_t min_tokens,
+                                                                  std::int32_t max_tokens);
+
+void fp8_attn_input_decode_launch(const Tensor& x, const Weight& weight, Tensor& q, Tensor& gate,
+                                  Tensor& k, Tensor& v, GpuStream stream);
+
+void fp8_attn_input_small_t_launch(const Tensor& x, const Weight& weight, Tensor& q, Tensor& gate,
+                                   Tensor& k, Tensor& v, GpuStream stream);
+
+void fp8_attn_input_a8_launch(const Tensor& x, const Weight& weight, Tensor& q, Tensor& gate,
+                              Tensor& k, Tensor& v, Fp8A8Workspace workspace, GpuStream stream);
+
+void fp8_attn_input_dispatch(const Tensor& x, const Weight& weight, Tensor& q, Tensor& gate,
+                             Tensor& k, Tensor& v, LinearPolicy policy, WorkspaceArena* workspace,
+                             GpuStream stream);
+
+}

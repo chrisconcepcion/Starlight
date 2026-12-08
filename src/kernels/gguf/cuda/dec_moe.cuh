@@ -1,0 +1,1578 @@
+#include "slgguf/kernels/dec_moe.hpp"
+#include "slgguf/kernels/verify_kernels.hpp"
+#include "slgguf/core/diag.hpp"
+
+namespace slgguf::kernels {
+namespace {
+
+constexpr int kDmThreads = 256;
+
+__device__ __forceinline__ unsigned long long dm_clock() {
+    unsigned long long t;
+    asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t));
+    return t;
+}
+
+__device__ void dm_stat_record(unsigned long long* S, const DmPlan* plan, int layer) {
+    const int np = plan->counts[2], nc = plan->counts[3];
+    const unsigned long long tr = S[0], tc = S[1];
+    const unsigned long long tp = np > 0 ? S[2] : tr, tl = (np > 0 || nc > 0) ? S[3] : tc;
+    if (nc > 0) {
+        unsigned long long* c = S + kDmStatCpu + 2 * min(nc, 7);
+        c[0] += 1; c[1] += S[4] > tr ? S[4] - tr : 0ull;
+    }
+    const unsigned long long w = tl > tc ? tl - tc : 0ull;
+    unsigned long long* b = S + kDmStatBucket + 8 * min(np, 15);
+    const unsigned long long wp = np > 0 && tp > tc ? tp - tc : 0ull, wc = nc > 0 && S[4] > tc ? S[4] - tc : 0ull;
+    b[0] += 1; b[1] += w > 0; b[2] += w; b[3] += tp > tr ? tp - tr : 0ull; b[4] += tc > tr ? tc - tr : 0ull;
+    b[5] += nc > 0; b[6] += wp; b[7] += wc;
+    if (layer >= 0 && layer < kDmStatLayers) {
+        unsigned long long* l = S + kDmStatLayer + kDmStatPerLayer * layer;
+        l[0] += (unsigned long long) np; l[1] += 1; l[2] += w; l[3] += wc; l[4] += wp;
+        l[5] += tc > tr ? tc - tr : 0ull; l[6] += np > 0 && tp > tr ? tp - tr : 0ull; l[7] += np > 0;
+    }
+}
+
+__device__ __forceinline__ void dm_group(const int32_t* s_ids, const int32_t* s_kind, int n, int want, int tid,
+                                         int32_t* s_first, int32_t* s_cnt, int32_t* s_gstart, int32_t* s_gidx,
+                                         int32_t* s_pos, int32_t* start, int32_t* s_ng, int32_t* s_ne) {
+    int first = tid, rank = 0, cnt = 0;
+    const bool mine = tid < n && s_kind[tid] == want;
+    if (mine) {
+        const int32_t e = s_ids[tid];
+        for (int j = 0; j < n; ++j)
+            if (s_ids[j] == e && s_kind[j] == want) {
+                if (j < first) first = j;
+                if (j < tid) ++rank;
+                ++cnt;
+            }
+    }
+    if (tid < kDmCap) {
+        s_first[tid] = mine && first == tid;
+        s_cnt[tid] = mine && first == tid ? cnt : 0;
+    }
+    __syncthreads();
+    if (mine && first == tid) {
+        int gi = 0, es = 0;
+        for (int j = 0; j < tid; ++j) { gi += s_first[j]; es += s_cnt[j]; }
+        s_gidx[tid] = gi;
+        s_gstart[tid] = es;
+        start[gi] = es;
+    }
+    __syncthreads();
+    if (tid < kDmCap) s_pos[tid] = mine ? s_gstart[first] + rank : -1;
+    if (tid == 0) {
+        int ng = 0, ne = 0;
+        for (int j = 0; j < n; ++j) { ng += s_first[j]; ne += s_cnt[j]; }
+        start[ng] = ne;
+        *s_ng = ng;
+        *s_ne = ne;
+    }
+    __syncthreads();
+}
+
+__device__ __forceinline__ void dm_group_keys(const int32_t* s_key, int n, int tid, int32_t* s_first, int32_t* s_cnt,
+                                              int32_t* s_gstart, int32_t* s_gidx, int32_t* start, int32_t* s_ng,
+                                              int32_t* s_ne, int& first_out, int& rank_out) {
+    static_assert(kDmCap == 128, "the scan takes four entries a lane");
+    int first = tid, rank = 0, cnt = 0;
+    const int32_t e = tid < n ? s_key[tid] : -1;
+    const bool mine = e >= 0;
+    if (mine) {
+        const int n4 = (n + 3) & ~3;
+#pragma unroll 4
+        for (int j = 0; j < n4; j += 4) {
+            const int4 k4 = *(const int4*) (s_key + j);
+            const bool m0 = k4.x == e, m1 = k4.y == e, m2 = k4.z == e, m3 = k4.w == e;
+            first = m3 && j + 3 < first ? j + 3 : first;
+            first = m2 && j + 2 < first ? j + 2 : first;
+            first = m1 && j + 1 < first ? j + 1 : first;
+            first = m0 && j < first ? j : first;
+            rank += (m0 && j < tid) + (m1 && j + 1 < tid) + (m2 && j + 2 < tid) + (m3 && j + 3 < tid);
+            cnt += (int) m0 + (int) m1 + (int) m2 + (int) m3;
+        }
+    }
+    const bool is_first = mine && first == tid;
+    if (tid < kDmCap) {
+        s_first[tid] = is_first;
+        s_cnt[tid] = is_first ? cnt : 0;
+    }
+    __syncthreads();
+    if (tid < 32) {
+        int f[4], c[4];
+#pragma unroll
+        for (int q = 0; q < 4; ++q) {
+            f[q] = s_first[4 * tid + q];
+            c[q] = s_cnt[4 * tid + q];
+        }
+        int fi = f[0] + f[1] + f[2] + f[3], ci = c[0] + c[1] + c[2] + c[3];
+#pragma unroll
+        for (int d = 1; d < 32; d <<= 1) {
+            const int fu = __shfl_up_sync(0xffffffffu, fi, d), cu = __shfl_up_sync(0xffffffffu, ci, d);
+            if (tid >= d) { fi += fu; ci += cu; }
+        }
+        const int ng = __shfl_sync(0xffffffffu, fi, 31), ne = __shfl_sync(0xffffffffu, ci, 31);
+        int gi = fi - (f[0] + f[1] + f[2] + f[3]), es = ci - (c[0] + c[1] + c[2] + c[3]);
+#pragma unroll
+        for (int q = 0; q < 4; ++q) {
+            if (f[q]) {
+                s_gidx[4 * tid + q] = gi;
+                s_gstart[4 * tid + q] = es;
+                start[gi] = es;
+            }
+            gi += f[q];
+            es += c[q];
+        }
+        if (tid == 0) {
+            start[ng] = ne;
+            *s_ng = ng;
+            *s_ne = ne;
+        }
+    }
+    __syncthreads();
+    first_out = first;
+    rank_out = rank;
+}
+
+__global__ void __launch_bounds__(kDmThreads) dm_route_kernel(DmRouteArgs a) {
+    __shared__ int32_t s_ids[kDmCap], s_kind[kDmCap], s_first[kDmCap], s_cnt[kDmCap], s_gstart[kDmCap];
+    __shared__ int32_t s_gidx[kDmCap], s_pos[kDmCap];
+    __shared__ int32_t s_ncpu, s_npeer, s_ng, s_ne;
+    if (a.sh_gw != nullptr) pdl_trigger();
+    const int tid = threadIdx.x, n = a.n_tok * a.k;
+    pdl_wait();
+    if (tid == 0) { s_ncpu = 0; s_npeer = 0; }
+    if (tid < n) s_ids[tid] = a.ids[tid];
+    __syncthreads();
+    if (tid < n) {
+        const int32_t e = s_ids[tid];
+        bool ok = e >= 0 && e < a.n_expert;
+        for (int j = tid - tid % a.k; ok && j < tid; ++j) ok = s_ids[j] != e;
+        int kd = -1;
+        if (ok) {
+            if (a.res0[e] >= 0) kd = 0;
+            else if (a.res1 != nullptr && a.res1[e] >= 0) kd = 2;
+        }
+        s_kind[tid] = kd;
+    }
+    __syncthreads();
+    if (a.peer_cap > 0) {
+        __shared__ int32_t s_pf[kDmCap];
+        int first = tid;
+        const bool pe = tid < n && s_kind[tid] == 2;
+        if (pe)
+            for (int j = 0; j < tid; ++j)
+                if (s_ids[j] == s_ids[tid] && s_kind[j] == 2) { first = j; break; }
+        if (tid < kDmCap) s_pf[tid] = pe && first == tid;
+        __syncthreads();
+        int rank = 0;
+        if (pe)
+            for (int j = 0; j < first; ++j) rank += s_pf[j];
+        __syncthreads();
+        if (pe && rank >= a.peer_cap) s_kind[tid] = -1;
+        __syncthreads();
+    }
+    if (tid < n) {
+        if (s_kind[tid] < 0) atomicAdd(&s_ncpu, 1);
+        else if (s_kind[tid] == 2) atomicAdd(&s_npeer, 1);
+    }
+    __syncthreads();
+    const bool plan = a.mode != 2, pub = a.mode != 1;
+    if (blockIdx.x == 0 && !plan) {
+        if (tid < n) {
+            a.ring_m->ids[tid] = s_ids[tid];
+            a.ring_m->kind[tid] = s_kind[tid];
+            if (a.kinds) a.plan->kind[tid] = s_kind[tid];
+        }
+        if (a.kinds && tid == 0) {
+            a.plan->counts[2] = s_npeer;
+            a.plan->counts[3] = s_ncpu;
+        }
+        if (tid == 0) {
+            int ne = 0;
+            for (int j = 0; j < n; ++j) ne += s_kind[j] == 0;
+            DmRing* r = a.ring_m;
+            r->n_tok = a.n_tok;
+            r->layer = a.layer;
+            r->n_vram = ne;
+            r->n_peer = s_npeer;
+            r->n_cpu = s_ncpu;
+        }
+    } else if (blockIdx.x == 0) {
+        DmPlan* p = a.plan;
+        dm_group(s_ids, s_kind, n, 0, tid, s_first, s_cnt, s_gstart, s_gidx, s_pos, p->start, &s_ng, &s_ne);
+        if (tid < n) {
+            const int32_t kd = s_kind[tid];
+            p->kind[tid] = kd;
+            if (kd == 0) {
+                p->dst[s_pos[tid]] = tid;
+                p->tok[s_pos[tid]] = tid / a.k;
+                if (s_first[tid]) {
+                    const int32_t slot = a.res0[s_ids[tid]];
+                    p->ptr[s_gidx[tid]] = (unsigned long long) (a.cache_base + (a.slot_off ? (size_t) a.slot_off[slot]
+                                                                                              : (size_t) slot * (size_t) a.blob));
+                }
+            }
+            if (pub) {
+                a.ring_m->ids[tid] = s_ids[tid];
+                a.ring_m->kind[tid] = kd;
+            }
+        }
+        if (tid == 0) {
+            p->counts[0] = s_ng;
+            p->counts[1] = s_ne;
+            p->counts[2] = s_npeer;
+            p->counts[3] = s_ncpu;
+        }
+        if (tid == 0 && pub) {
+            DmRing* r = a.ring_m;
+            r->n_tok = a.n_tok;
+            r->layer = a.layer;
+            r->n_vram = s_ne;
+            r->n_peer = s_npeer;
+            r->n_cpu = s_ncpu;
+        }
+    } else {
+        const long long i = (long long) (blockIdx.x - 1) * kDmThreads + tid;
+        const long long nv = (long long) a.n_tok * a.n_embd;
+        void* xq = plan ? a.xq : a.xq_pub;
+        if (i < nv) {
+            const float xi = a.x[i];
+            if (plan || s_npeer > 0) q8_1_store(xi, (block_q8_1*) xq, i);
+            if (pub && s_ncpu > 0) a.x_m[i] = xi;
+        }
+        if (plan && a.sh_gw != nullptr) {
+            __shared__ float s_gp[kDmThreads / 32];
+            float pr = 0.0f;
+            if (i < nv) pr = __fmul_rn(a.x[i], __uint_as_float((uint32_t) a.sh_gw[i % a.n_embd] << 16));
+            pr = warp_sum(pr);
+            if ((tid & 31) == 0) s_gp[tid >> 5] = pr;
+            __syncthreads();
+            if (tid == 0) {
+                float gs = s_gp[0];
+#pragma unroll
+                for (int w = 1; w < kDmThreads / 32; ++w) gs += s_gp[w];
+                a.sh_part[blockIdx.x - 1] = gs;
+            }
+        }
+        if (pub && s_npeer > 0) {
+            __syncthreads();
+            const long long b0 = (long long) (blockIdx.x - 1) * (kDmThreads / 32);
+            if (b0 * 32 < nv && tid < 18) {
+                const uint4* src = (const uint4*) ((const block_q8_1*) xq + b0);
+                uint4* dst = (uint4*) ((block_q8_1*) a.xq_m + b0);
+                dst[tid] = src[tid];
+            }
+        }
+    }
+    if (!pub) return;
+    __threadfence_system();
+    __syncthreads();
+    if (tid == 0) {
+        const unsigned int arrived = atomicAdd(a.ctr, 1u) + 1u;
+        if (arrived == gridDim.x) {
+            *a.ctr = 0u;
+            if (a.stats != nullptr) a.stats[0] = dm_clock();
+            __threadfence_system();
+            *(volatile uint32_t*) a.peer_seq_m = a.ring | (uint32_t) a.n_tok << 16 | (s_npeer > 0 ? 1u << 28 : 0u);
+            *(volatile uint32_t*) a.host_seq_m = a.ring;
+            __threadfence_system();
+        }
+    }
+}
+
+__device__ void dm_poll_tiers(const DmPlan* plan, const volatile uint32_t* peer_done, const volatile uint32_t* host_flag,
+                              uint32_t ring, unsigned long long* S) {
+    bool pd = plan->counts[2] == 0, cd = plan->counts[3] == 0;
+    while (!pd || !cd) {
+        if (!pd && *peer_done >= ring) { pd = true; S[2] = dm_clock(); }
+        if (!cd && *host_flag >= ring) { cd = true; S[4] = dm_clock(); }
+        if (!pd || !cd) __nanosleep(32);
+    }
+    __threadfence_system();
+    S[3] = dm_clock();
+}
+
+__global__ void dm_wait_kernel(const DmPlan* plan, const volatile uint32_t* peer_done, const volatile uint32_t* host_flag,
+                               uint32_t ring, unsigned long long* stats, int layer, int trigger) {
+    if ((trigger & 1) != 0) pdl_trigger();
+    if (stats != nullptr) {
+        stats[1] = dm_clock();
+        dm_poll_tiers(plan, peer_done, host_flag, ring, stats);
+        pdl_wait();
+        dm_stat_record(stats, plan, layer);
+        return;
+    }
+    if (plan->counts[2] > 0 && (trigger & 2) == 0) while (*peer_done < ring) spin_pause();
+    if (plan->counts[3] > 0) while (*host_flag < ring) spin_pause();
+    __threadfence_system();
+    pdl_wait();
+}
+
+__device__ void dm_glue_ring(const DmRouteArgs& a, const void* xq, int tid) {
+    __shared__ int32_t r_ids[kDmCap], r_kind[kDmCap], r_pf[kDmCap];
+    __shared__ int32_t r_ncpu, r_npeer, r_nvram;
+    const int n = a.n_tok * a.k;
+    if (tid == 0) { r_ncpu = 0; r_npeer = 0; r_nvram = 0; }
+    const int n16 = a.n_tok * (a.n_embd / 32) * 36 / 16;
+    if (tid < n) r_ids[tid] = __ldcg(a.ids + tid);
+    __syncthreads();
+    if (tid < n) {
+        const int32_t e = r_ids[tid];
+        bool ok = e >= 0 && e < a.n_expert;
+        for (int j = tid - tid % a.k; ok && j < tid; ++j) ok = r_ids[j] != e;
+        int kd = -1;
+        if (ok) {
+            if (a.res0[e] >= 0) kd = 0;
+            else if (a.res1 != nullptr && a.res1[e] >= 0) kd = 2;
+        }
+        r_kind[tid] = kd;
+    }
+    __syncthreads();
+    if (a.peer_cap > 0) {
+        int first = tid;
+        const bool pe = tid < n && r_kind[tid] == 2;
+        if (pe)
+            for (int j = 0; j < tid; ++j)
+                if (r_ids[j] == r_ids[tid] && r_kind[j] == 2) { first = j; break; }
+        if (tid < kDmCap) r_pf[tid] = pe && first == tid;
+        __syncthreads();
+        int rank = 0;
+        if (pe)
+            for (int j = 0; j < first; ++j) rank += r_pf[j];
+        __syncthreads();
+        if (pe && rank >= a.peer_cap) r_kind[tid] = -1;
+        __syncthreads();
+    }
+    if (tid < n) {
+        if (r_kind[tid] < 0) atomicAdd(&r_ncpu, 1);
+        else if (r_kind[tid] == 2) atomicAdd(&r_npeer, 1);
+        else atomicAdd(&r_nvram, 1);
+    }
+    __syncthreads();
+    if (tid < n) {
+        a.ring_m->ids[tid] = r_ids[tid];
+        a.ring_m->kind[tid] = r_kind[tid];
+        if (a.kinds) a.plan->kind[tid] = r_kind[tid];
+    }
+    if (tid == 0) {
+        DmRing* r = a.ring_m;
+        r->n_tok = a.n_tok;
+        r->layer = a.layer;
+        r->n_vram = r_nvram;
+        r->n_peer = r_npeer;
+        r->n_cpu = r_ncpu;
+        if (a.kinds) {
+            a.plan->counts[2] = r_npeer;
+            a.plan->counts[3] = r_ncpu;
+        }
+    }
+    if (r_npeer > 0) {
+        for (int i = tid; i < n16; i += blockDim.x) ((uint4*) a.xq_m)[i] = __ldcg((const uint4*) xq + i);
+    }
+    if (r_ncpu > 0) {
+        const int n4 = a.n_tok * a.n_embd / 4;
+        for (int i = tid; i < n4; i += blockDim.x) ((float4*) a.x_m)[i] = __ldcg((const float4*) a.x + i);
+    }
+    __threadfence_system();
+    __syncthreads();
+    if (tid == 0) {
+        if (a.stats != nullptr) a.stats[0] = dm_clock();
+        __threadfence_system();
+        *(volatile uint32_t*) a.peer_seq_m = a.ring | (uint32_t) a.n_tok << 16 | (r_npeer > 0 ? 1u << 28 : 0u);
+        *(volatile uint32_t*) a.host_seq_m = a.ring;
+        __threadfence_system();
+    }
+}
+
+template<int TG>
+__global__ void __launch_bounds__(256) dm_glue_gu_kernel(DmGlueArgs a, NativeExpertLayout L, float* __restrict__ gate,
+                                                         float* __restrict__ up, block_q8_1* __restrict__ hq, int gy) {
+    __shared__ int32_t s_ids[kDmCap], s_kind[kDmCap], s_first[kDmCap], s_cnt[kDmCap], s_gstart[kDmCap];
+    __shared__ int32_t s_gidx[kDmCap], s_pos[kDmCap], s_start[kDmCap + 1], s_tok[kDmCap];
+    __shared__ unsigned long long s_p[kDmCap], s_ptr[kDmCap];
+    __shared__ int32_t s_ng, s_ne;
+    __shared__ alignas(16) int32_t s_key[kDmCap];
+    __shared__ alignas(16) uint32_t s_grid_buf[gu2::Fmt2<TG>::kGridWords];
+    const int tid = threadIdx.x, n = a.n_tok * a.k;
+    const bool lead = blockIdx.x == 0;
+    if (!lead) pdl_trigger();
+    const int nwork = (int) gridDim.x - (a.ring_on ? 1 : 0);
+    if (a.ring_on && (int) blockIdx.x == nwork) {
+        if (tid < 32 && tid * 32 < a.n_expert) {
+            asm volatile("prefetch.global.L2 [%0];" ::"l"(a.ring.res0 + tid * 32));
+            if (a.ring.res1 != nullptr) asm volatile("prefetch.global.L2 [%0];" ::"l"(a.ring.res1 + tid * 32));
+        }
+        pdl_wait();
+        dm_glue_ring(a.ring, a.xq, tid);
+        return;
+    }
+    const uint32_t* s_grid = gu2::stage_grid<TG>(s_grid_buf, tid);
+    if (tid == 0 && (int) blockIdx.x * 16 < a.n_expert)
+        asm volatile("prefetch.global.L2 [%0];" ::"l"(a.ptab + blockIdx.x * 16));
+    pdl_wait();
+    const int32_t e0 = tid < n ? __ldcg(a.ids + tid) : -1;
+    const unsigned long long praw = (e0 >= 0 && e0 < a.n_expert) ? a.ptab[e0] : 0ull;
+    if (tid < n) s_ids[tid] = e0;
+    __syncthreads();
+    int32_t key = -1;
+    if (tid < n) {
+        bool ok = e0 >= 0 && e0 < a.n_expert;
+        for (int j = tid - tid % a.k; ok && j < tid; ++j) ok = s_ids[j] != e0;
+        const unsigned long long p = ok ? praw : 0ull;
+        s_p[tid] = p;
+        s_kind[tid] = p != 0ull ? 0 : -1;
+        key = p != 0ull ? e0 : -1;
+    }
+    if (tid < kDmCap) s_key[tid] = key;
+    __syncthreads();
+    int first = 0, rank = 0;
+    dm_group_keys(s_key, n, tid, s_first, s_cnt, s_gstart, s_gidx, s_start, &s_ng, &s_ne, first, rank);
+    if (tid < n && s_kind[tid] == 0) {
+        const int pos = s_gstart[first] + rank;
+        s_pos[tid] = pos;
+        s_tok[pos] = tid / a.k;
+        if (s_first[tid]) s_ptr[s_gidx[tid]] = s_p[tid];
+    }
+    __syncthreads();
+    const int ng = s_ng;
+    if (lead) {
+        DmPlan* P = a.plan;
+        if (tid < n && s_kind[tid] == 0) {
+            P->dst[s_pos[tid]] = tid;
+            P->tok[s_pos[tid]] = tid / a.k;
+        }
+        if (tid < ng) P->ptr[tid] = s_ptr[tid];
+        if (tid <= ng) P->start[tid] = s_start[tid];
+        if (tid == 0) {
+            P->counts[0] = ng;
+            P->counts[1] = s_ne;
+        }
+        __threadfence();
+        __syncthreads();
+        pdl_trigger();
+    }
+    const int warp = tid >> 5, lane = tid & 31, nx = (int) (2 * L.n_ff + GU2_ROWS - 1) / GU2_ROWS;
+    const int items = nx * min(gy, ng);
+    const auto* xq = (const block_q8_1*) a.xq;
+    for (int it = blockIdx.x; it < items; it += nwork) {
+        const int bx = it % nx, by = it / nx;
+        const int row = bx * GU2_ROWS + 2 * warp;
+        if (row < 2 * L.n_ff)
+            for (int g = by; g < ng; g += gy)
+                gu2::pair<TG>((const uint8_t*) s_ptr[g], row, s_start[g], s_start[g + 1], s_tok, xq, L, gate, up,
+                              s_grid, lane);
+    }
+}
+
+template<int TG> int dm_glue_blocks() {
+    static int b[64] = {};
+    int dev = 0;
+    if (cudaGetDevice(&dev) != cudaSuccess || dev < 0 || dev >= 64) { cudaGetLastError(); return 0; }
+    if (b[dev] == 0) {
+        int sms = 0, per = 0;
+        if (cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev) != cudaSuccess ||
+            cudaOccupancyMaxActiveBlocksPerMultiprocessor(&per, dm_glue_gu_kernel<TG>, 256, 0) != cudaSuccess) {
+            cudaGetLastError();
+            return 0;
+        }
+        b[dev] = std::max(1, (sms - sms / 8) * per);
+    }
+    return b[dev];
+}
+
+template<int TG, bool STAGE_GRID>
+__device__ __forceinline__ void dm_gu_row(const uint8_t* wr, int row, int e0, int e1, const int32_t* __restrict__ ent_tok,
+                                          const block_q8_1* __restrict__ xq, const NativeExpertLayout& L,
+                                          float* __restrict__ gate, float* __restrict__ up, const uint32_t* s_grid,
+                                          int lane) {
+    const bool is_up = row >= L.n_ff;
+    const int r = is_up ? row - (int) L.n_ff : row;
+    const int nb = (int) (L.n_embd / Fmt<TG>::qk), xb = (int) (L.n_embd / 32);
+    float* dst = is_up ? up : gate;
+    for (int e = e0; e < e1; e += GRP_NC) {
+        const int n = min(GRP_NC, e1 - e);
+        if (n == 1) {
+            const int off1[1] = { ent_tok[e] * xb };
+            float s1[1];
+            row_dot_multi<TG, 1, true, STAGE_GRID>(wr, xq, off1, 1, nb, lane, s1, s_grid);
+            if (lane == 0) dst[(size_t) e * L.n_ff + r] = s1[0];
+        } else if (n == 2) {
+            const int off2[2] = { ent_tok[e] * xb, ent_tok[e + 1] * xb };
+            float s2[2];
+            row_dot_multi<TG, 2, true, STAGE_GRID>(wr, xq, off2, 2, nb, lane, s2, s_grid);
+            if (lane < 2) dst[(size_t) (e + lane) * L.n_ff + r] = s2[lane];
+        } else {
+            int off[GRP_NC];
+#pragma unroll
+            for (int c = 0; c < GRP_NC; ++c) off[c] = ent_tok[e + min(c, n - 1)] * xb;
+            float s[GRP_NC];
+            row_dot_multi<TG, GRP_NC, false, STAGE_GRID>(wr, xq, off, n, nb, lane, s, s_grid);
+#pragma unroll
+            for (int c = 0; c < GRP_NC; ++c)
+                if (c < n && lane == c) dst[(size_t) (e + c) * L.n_ff + r] = s[c];
+        }
+    }
+}
+
+template<int TG, bool STAGE_GRID>
+__device__ __forceinline__ void dm_gu_item(const uint8_t* blob, int e0, int e1, const int32_t* __restrict__ ent_tok,
+                                           const block_q8_1* __restrict__ xq, const NativeExpertLayout& L, int rb,
+                                           float* __restrict__ gate, float* __restrict__ up, const uint32_t* s_grid,
+                                           int warp, int lane) {
+    const int row = rb * GU_ROWS + warp;
+    if (row >= 2 * L.n_ff) return;
+    dm_gu_row<TG, STAGE_GRID>(blob + (size_t) row * L.gu_row, row, e0, e1, ent_tok, xq, L, gate, up, s_grid, lane);
+}
+
+template<int TD> __host__ __device__ constexpr int dm_down_rows() { return TD == 20 ? 32 : TD == 42 ? 16 : 8; }
+
+__device__ __forceinline__ void dm_swiglu_q8(const float* __restrict__ gate, const float* __restrict__ up, int e0,
+                                             int e1, int n_ff, block_q8_1* s_hq, int tid) {
+    const int nv = (e1 - e0) * n_ff;
+    const size_t base = (size_t) e0 * n_ff;
+    for (int i = tid; i < nv; i += kDmThreads) {
+        const float g = __ldcg(gate + base + i);
+        const float h = __fmul_rn(g / (1.0f + __expf(-g)), __ldcg(up + base + i));
+        q8_1_store(h, s_hq, i);
+    }
+}
+
+template<int TD>
+__device__ __forceinline__ void dm_down_item(const uint8_t* rows, int e0, int e1, const block_q8_1* s_hq,
+                                             const NativeExpertLayout& L, int rb, float* s_out, int tid, int ROWS) {
+    const int nb = (int) (L.n_ff / Fmt<TD>::qk);
+    (void) nb;
+    if constexpr (TD == 20) {
+        const int rl = tid >> 3, r = rb * 32 + rl, t = tid & 7;
+        if (r >= L.n_embd) return;
+        const uint8_t* wr = rows + (size_t) rl * L.d_row;
+        for (int e = e0; e < e1; e += GRP_NC) {
+            const int n = min(GRP_NC, e1 - e), b = (e - e0) * 20;
+            if (n == 1) {
+                const int off1[1] = { b };
+                float s1[1];
+                row_dot_40_sub8<TD, 1, true>(wr, s_hq, off1, 1, t, s1);
+                if (t == 0) s_out[(e - e0) * ROWS + rl] = s1[0];
+            } else if (n == 2) {
+                const int off2[2] = { b, b + 20 };
+                float s2[2];
+                row_dot_40_sub8<TD, 2, true>(wr, s_hq, off2, 2, t, s2);
+                if (t < 2) s_out[(e - e0 + t) * ROWS + rl] = s2[t];
+            } else {
+                int off[GRP_NC];
+#pragma unroll
+                for (int c = 0; c < GRP_NC; ++c) off[c] = b + min(c, n - 1) * 20;
+                float s[GRP_NC];
+                row_dot_40_sub8<TD, GRP_NC>(wr, s_hq, off, n, t, s);
+#pragma unroll
+                for (int c = 0; c < GRP_NC; ++c)
+                    if (c < n && t == c) s_out[(e - e0 + c) * ROWS + rl] = s[c];
+            }
+        }
+    } else if constexpr (TD == 42) {
+        const int rl = tid >> 4, r = rb * 16 + rl, t = tid & 15;
+        if (r >= L.n_embd) return;
+        const uint8_t* wr = rows + (size_t) rl * L.d_row;
+        for (int e = e0; e < e1; e += GRP_NC) {
+            const int n = min(GRP_NC, e1 - e), b = (e - e0) * 20;
+            if (n == 1) {
+                const int off1[1] = { b };
+                float s1[1];
+                row_dot_20_sub16<TD, 1, true>(wr, s_hq, off1, 1, t, s1);
+                if (t == 0) s_out[(e - e0) * ROWS + rl] = s1[0];
+            } else if (n == 2) {
+                const int off2[2] = { b, b + 20 };
+                float s2[2];
+                row_dot_20_sub16<TD, 2, true>(wr, s_hq, off2, 2, t, s2);
+                if (t < 2) s_out[(e - e0 + t) * ROWS + rl] = s2[t];
+            } else {
+                int off[GRP_NC];
+#pragma unroll
+                for (int c = 0; c < GRP_NC; ++c) off[c] = b + min(c, n - 1) * 20;
+                float s[GRP_NC];
+                row_dot_20_sub16<TD, GRP_NC>(wr, s_hq, off, n, t, s);
+#pragma unroll
+                for (int c = 0; c < GRP_NC; ++c)
+                    if (c < n && t == c) s_out[(e - e0 + c) * ROWS + rl] = s[c];
+            }
+        }
+    } else {
+        const int warp = tid >> 5, lane = tid & 31, r = rb * 8 + warp;
+        if (r >= L.n_embd) return;
+        const uint8_t* wr = rows + (size_t) warp * L.d_row;
+        for (int e = e0; e < e1; e += GRP_NC) {
+            const int n = min(GRP_NC, e1 - e), b = (e - e0) * 20;
+            if (n == 1) {
+                const int off1[1] = { b };
+                float s1[1];
+                row_dot_multi<TD, 1, true>(wr, s_hq, off1, 1, nb, lane, s1);
+                if (lane == 0) s_out[(e - e0) * ROWS + warp] = s1[0];
+            } else if (n == 2) {
+                const int off2[2] = { b, b + 20 };
+                float s2[2];
+                row_dot_multi<TD, 2, true>(wr, s_hq, off2, 2, nb, lane, s2);
+                if (lane < 2) s_out[(e - e0 + lane) * ROWS + warp] = s2[lane];
+            } else {
+                int off[GRP_NC];
+#pragma unroll
+                for (int c = 0; c < GRP_NC; ++c) off[c] = b + min(c, n - 1) * 20;
+                float s[GRP_NC];
+                row_dot_multi<TD, GRP_NC>(wr, s_hq, off, n, nb, lane, s);
+#pragma unroll
+                for (int c = 0; c < GRP_NC; ++c)
+                    if (c < n && lane == c) s_out[(e - e0 + c) * ROWS + warp] = s[c];
+            }
+        }
+    }
+}
+
+constexpr int kDmMaxEnt = kVerifyMaxT;
+constexpr int kDmSpan = 64;
+
+struct DmShared {
+    alignas(16) uint32_t grid[2048];
+    alignas(16) block_q8_1 hq[kDmMaxEnt * 20];
+    alignas(16) float out[kDmMaxEnt * kDmSpan];
+    int32_t ids[kDmCap], kind[kDmCap], first[kDmCap], cnt[kDmCap], gstart[kDmCap], gidx[kDmCap], pos[kDmCap];
+    int32_t start[kDmCap + 1], tok[kDmCap], dst[kDmCap];
+    unsigned long long gptr[kDmCap];
+    int32_t ng, ne;
+    int32_t stop;
+};
+
+struct DmWatch {
+    unsigned int* abort = nullptr;
+    uint32_t* diag_m = nullptr;
+    const volatile uint32_t* seq_m = nullptr;
+    uint32_t* done_m = nullptr;
+    uint32_t ring = 0;
+    int layer = 0, n_tok = 0, n = 0;
+    const int32_t* hdr_ids = nullptr;
+};
+
+__device__ __forceinline__ unsigned long long dm_now() {
+    unsigned long long t;
+    asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t));
+    return t;
+}
+
+__device__ void dm_abort(const DmWatch& w, const DmShared* sm, uint32_t reason, uint32_t phase, int g, uint32_t have,
+                         uint32_t want) {
+    if (atomicCAS(w.abort, 0u, 1u) != 0u) return;
+    __threadfence_system();
+    *(volatile uint32_t*) w.done_m = 0xffffffffu;
+    __threadfence_system();
+    if (w.diag_m == nullptr) return;
+    uint32_t h0 = 0, h1 = 0;
+    for (int i = 0; sm != nullptr && i < w.n; ++i) {
+        h0 = h0 * 16777619u ^ (uint32_t) sm->ids[i] ^ (uint32_t) sm->kind[i] << 20;
+        h1 = h1 * 16777619u ^ (uint32_t) __ldcg(w.hdr_ids + i) ^ (uint32_t) __ldcg(w.hdr_ids + kDmCap + i) << 20;
+    }
+    volatile uint32_t* d = w.diag_m;
+    d[1] = w.ring; d[2] = (uint32_t) w.layer; d[3] = (uint32_t) w.n_tok; d[4] = blockIdx.x; d[5] = phase;
+    d[6] = (uint32_t) g; d[7] = have; d[8] = want;
+    d[9] = sm != nullptr ? (uint32_t) sm->ng : 0u; d[10] = sm != nullptr ? (uint32_t) sm->ne : 0u;
+    d[11] = sm != nullptr && g >= 0 && g < sm->ng ? (uint32_t) (sm->start[g + 1] - sm->start[g]) : 0u;
+    d[12] = h0; d[13] = h1;
+    __threadfence_system();
+    d[0] = reason;
+    __threadfence_system();
+}
+
+__device__ __forceinline__ bool dm_wait_ge(const DmWatch& w, const DmShared* sm, const unsigned int* word,
+                                           unsigned int want, uint32_t phase, int g, bool limit) {
+    unsigned int v, spins = 0;
+    unsigned long long t0 = 0;
+    while ((v = *(const volatile unsigned int*) word) < want) {
+        __nanosleep(20);
+        if ((++spins & 255u) != 0u) continue;
+        if (*(volatile unsigned int*) w.abort != 0u) return false;
+        if (blockIdx.x == 0 && *w.seq_m == 0xffffffffu) { dm_abort(w, sm, 3u, phase, g, v, want); return false; }
+        if (!limit) continue;
+        const unsigned long long t = dm_now();
+        if (t0 == 0) t0 = t;
+        else if (t - t0 > kDmWaitLimitNs) { dm_abort(w, sm, 1u, phase, g, v, want); return false; }
+    }
+    __threadfence();
+    return true;
+}
+
+template<int TG, int TD, bool Q2 = false>
+__device__ void dm_experts(DmShared& sm, const block_q8_1* __restrict__ xq, const NativeExpertLayout& L, float* gate,
+                           float* up, float* out, unsigned int* done, int b, int nb, bool gu2 = false,
+                           const DmWatch* watch = nullptr) {
+    const int tid = threadIdx.x;
+    if (tid == 0) sm.stop = 0;
+    constexpr bool SG = kStageIqGrid<TG>;
+    constexpr bool K2 = Q2 ? kGu2Q2<TG> : kGu2<TG>;
+    const bool g2 = K2 && gu2 && gu2_usable(L);
+    const uint32_t* s_grid;
+    if constexpr (K2) s_grid = g2 ? gu2::stage_grid<TG>(sm.grid, tid) : stage_iq_grid<TG, SG>(sm.grid, tid, kDmThreads);
+    else s_grid = stage_iq_grid<TG, SG>(sm.grid, tid, kDmThreads);
+    const int warp = tid >> 5, lane = tid & 31;
+    const int ng = sm.ng;
+    const int ir = g2 ? GU2_ROWS : GU_ROWS;
+    const int nrb = (int) ((2 * L.n_ff + ir - 1) / ir);
+    for (int it = b; it < ng * nrb; it += nb) {
+        const int g = it / nrb, rb = it - g * nrb;
+        if constexpr (K2) {
+            const int row = rb * GU2_ROWS + 2 * warp;
+            if (g2) {
+                if (row < 2 * L.n_ff)
+                    gu2::pair<TG>((const uint8_t*) sm.gptr[g], row, sm.start[g], sm.start[g + 1], sm.tok, xq, L, gate,
+                                  up, s_grid, lane);
+            } else {
+                dm_gu_item<TG, SG>((const uint8_t*) sm.gptr[g], sm.start[g], sm.start[g + 1], sm.tok, xq, L, rb, gate,
+                                   up, s_grid, warp, lane);
+            }
+        } else {
+            dm_gu_item<TG, SG>((const uint8_t*) sm.gptr[g], sm.start[g], sm.start[g + 1], sm.tok, xq, L, rb, gate, up,
+                               s_grid, warp, lane);
+        }
+        __threadfence();
+        __syncthreads();
+        if (tid == 0) atomicAdd(done + g, 1u);
+    }
+    constexpr int R = dm_down_rows<TD>(), SUB = kDmSpan / R;
+    const int nsp = (int) ((L.n_embd + kDmSpan - 1) / kDmSpan);
+    int g_staged = -1;
+    for (int it = b; it < ng * nsp; it += nb) {
+        const int g = it / nsp, sp = it - g * nsp;
+        const int e0 = sm.start[g], e1 = sm.start[g + 1];
+        __syncthreads();
+        if (g != g_staged) {
+            if (tid == 0) {
+                if (watch == nullptr) {
+                    while (*(volatile unsigned int*) (done + g) < (unsigned int) nrb) __nanosleep(20);
+                    __threadfence();
+                } else if (!dm_wait_ge(*watch, &sm, done + g, (unsigned int) nrb, 1u, g, true)) {
+                    sm.stop = 1;
+                }
+            }
+            __syncthreads();
+            if (sm.stop) return;
+            dm_swiglu_q8(gate, up, e0, e1, (int) L.n_ff, sm.hq, tid);
+            g_staged = g;
+            __syncthreads();
+        }
+        for (int sb = 0; sb < SUB; ++sb)
+            dm_down_item<TD>((const uint8_t*) sm.gptr[g] + L.down_off + (size_t) ((sp * SUB + sb) * R) * L.d_row, e0, e1,
+                             sm.hq, L, sp * SUB + sb, sm.out + sb * R, tid, kDmSpan);
+        __syncthreads();
+        constexpr int q = kDmSpan / 4;
+        const int nq = (e1 - e0) * q;
+        for (int i = tid; i < nq; i += kDmThreads) {
+            const int e = i / q, c = i - e * q;
+            const int r0 = sp * kDmSpan + c * 4;
+            if (r0 < L.n_embd)
+                *(float4*) (out + (size_t) sm.dst[e0 + e] * L.n_embd + r0) = *(const float4*) &sm.out[e * kDmSpan + c * 4];
+        }
+    }
+}
+
+#define DM_GU_FMTS(X) X(16) X(17) X(18) X(21) X(22) X(23) X(29) X(42)
+#define DM_D_FMTS(X) X(20) X(42)
+#define DM_PAIRS(X) \
+    X(16, 20) X(17, 20) X(18, 20) X(21, 20) X(22, 20) X(23, 20) X(29, 20) X(42, 20) \
+    X(16, 42) X(17, 42) X(18, 42) X(21, 42) X(22, 42) X(23, 42) X(29, 42) X(42, 42)
+
+template<bool Q2 = false>
+__device__ void dm_experts_any(DmShared& sm, const block_q8_1* xq, const NativeExpertLayout& L, float* gate, float* up,
+                               float* out, unsigned int* done, int b, int nb, bool gu2 = false,
+                               const DmWatch* watch = nullptr) {
+    switch (L.gu_type * 100 + L.d_type) {
+#define DM_CASE(TG, TD) \
+        case TG * 100 + TD: dm_experts<TG, TD, Q2>(sm, xq, L, gate, up, out, done, b, nb, gu2, watch); break;
+        DM_PAIRS(DM_CASE)
+#undef DM_CASE
+        default: break;
+    }
+}
+
+__device__ __forceinline__ bool dm_arrive(unsigned int* arrive, unsigned int target, unsigned int* done, int ng) {
+    __syncthreads();
+    bool last = false;
+    if (threadIdx.x == 0) {
+        __threadfence();
+        last = atomicAdd(arrive, 1u) + 1u == target;
+        if (last) {
+            for (int g = 0; g < ng; ++g) done[g] = 0u;
+            __threadfence();
+        }
+    }
+    return last;
+}
+
+__device__ __forceinline__ bool dm_grid_sync(const DmWatch& w, unsigned int* bar, unsigned int target, int32_t* s_ok) {
+    __syncthreads();
+    if (threadIdx.x == 0) {
+        __threadfence();
+        atomicAdd(bar, 1u);
+        bool ok = true;
+        unsigned int v, spins = 0;
+        while (true) {
+            asm volatile("ld.acquire.gpu.u32 %0, [%1];" : "=r"(v) : "l"(bar) : "memory");
+            if (v >= target) break;
+            spin_pause();
+            if ((++spins & 255u) != 0u) continue;
+            if (*(volatile unsigned int*) w.abort != 0u) { ok = false; break; }
+            if (blockIdx.x == 0 && *w.seq_m == 0xffffffffu) {
+                dm_abort(w, nullptr, 3u, 2u, -1, v, target);
+                ok = false;
+                break;
+            }
+        }
+        *s_ok = ok;
+    }
+    __syncthreads();
+    return *s_ok != 0;
+}
+
+template<bool Q2>
+__global__ void __launch_bounds__(kDmThreads, 4) dm_peer_kernel(DmPeerArgs a) {
+    __shared__ DmShared sm;
+    __shared__ uint32_t s_seq;
+    __shared__ int32_t s_ok;
+    const int tid = threadIdx.x;
+    const int nb = gridDim.x;
+    float* gate = (float*) a.scratch;
+    float* up = gate + (size_t) kDmCap * a.n_ff;
+    block_q8_1* xq = (block_q8_1*) (up + (size_t) kDmCap * a.n_ff);
+    DmRing* hdr = (DmRing*) (xq + (size_t) kVerifyMaxT * (a.n_embd / 32));
+    unsigned int* done = (unsigned int*) (hdr + 1);
+    unsigned int* bar = a.arrive + 1;
+    unsigned int* abort = a.arrive + 2;
+    unsigned int served = 0, bars = 0;
+    if (blockIdx.x == 0) {
+        for (int i = tid; i <= kDmCap; i += kDmThreads) done[i] = 0u;
+        __threadfence();
+    }
+    DmWatch w;
+    w.abort = abort; w.diag_m = a.diag_m; w.seq_m = a.seq_m; w.done_m = a.done_m; w.hdr_ids = hdr->ids;
+    auto stamp = [&](int s, int i) {
+        if (a.stamps_m != nullptr && blockIdx.x == 0 && threadIdx.x == 0) {
+            unsigned long long t;
+            asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t));
+            a.stamps_m[s * 8 + i] = t;
+        }
+    };
+    for (int s = 0; s < a.steps; ++s) {
+        const uint32_t ring = (uint32_t) s + 1u;
+        w.ring = ring; w.layer = -1; w.n_tok = 0; w.n = 0;
+        if (blockIdx.x == 0) {
+            if (tid == 0) {
+                uint32_t v = 0xffffffffu;
+                if (*(volatile unsigned int*) abort == 0u)
+                    while (((v = *a.seq_m) & 0xffffu) < ring) spin_pause();
+                __threadfence_system();
+                s_seq = v;
+            }
+            __syncthreads();
+            stamp(s, 0);
+            const uint32_t v = s_seq;
+            if (v == 0xffffffffu) {
+                if (tid == 0) hdr->n_tok = -1;
+            } else if ((v >> 28) & 1u) {
+                const int nt = (int) ((v >> 16) & 0xffu);
+                const uint4* src = (const uint4*) (a.rings_m + s);
+                const uint4* xs = (const uint4*) (a.xq_m + (size_t) s * a.xq_stride);
+                constexpr int h16 = (int) (sizeof(DmRing) / 16);
+                const int n16 = h16 + min(nt, kVerifyMaxT) * (a.n_embd / 32) * (int) sizeof(block_q8_1) / 16;
+                for (int i = tid; i < n16; i += kDmThreads) {
+                    if (i < h16) ((uint4*) hdr)[i] = __ldcv(src + i);
+                    else ((uint4*) xq)[i - h16] = __ldcv(xs + (i - h16));
+                }
+            } else if (tid == 0) {
+                hdr->n_tok = 0;
+                hdr->n_peer = 0;
+            }
+            __threadfence();
+        }
+        if (!dm_grid_sync(w, bar, ++bars * (unsigned int) nb, &s_ok)) return;
+        stamp(s, 1);
+        if (hdr->n_tok < 0) return;
+        if (hdr->n_peer == 0) {
+            if (!dm_grid_sync(w, bar, ++bars * (unsigned int) nb, &s_ok)) return;
+            continue;
+        }
+        const int n_tok = min(hdr->n_tok, kVerifyMaxT), layer = hdr->layer, n = n_tok * a.k;
+        w.layer = layer; w.n_tok = n_tok; w.n = n;
+        if (tid < n) {
+            sm.ids[tid] = hdr->ids[tid];
+            sm.kind[tid] = hdr->kind[tid];
+        }
+        __syncthreads();
+        dm_group(sm.ids, sm.kind, n, 2, tid, sm.first, sm.cnt, sm.gstart, sm.gidx, sm.pos, sm.start, &sm.ng, &sm.ne);
+        if (tid < n && sm.kind[tid] == 2) {
+            sm.tok[sm.pos[tid]] = tid / a.k;
+            sm.dst[sm.pos[tid]] = tid;
+            if (sm.first[tid]) sm.gptr[sm.gidx[tid]] = a.ptr[(size_t) layer * a.n_expert + sm.ids[tid]];
+        }
+        __syncthreads();
+        bool bad = false, big = false;
+        for (int g = 0; g < sm.ng; ++g) {
+            bad |= sm.gptr[g] == 0ull;
+            big |= sm.start[g + 1] - sm.start[g] > kDmMaxEnt;
+        }
+        if (big && tid == 0) dm_abort(w, &sm, 2u, 0u, -1, 0u, 0u);
+        stamp(s, 2);
+        if (!bad && !big) {
+            dm_experts_any<Q2>(sm, xq, a.lay[layer], gate, up, a.rows_m, done, blockIdx.x, nb, a.gu2 != 0, &w);
+        }
+        stamp(s, 3);
+        __threadfence_system();
+        ++served;
+        if (dm_arrive(a.arrive, served * (unsigned int) nb, done, sm.ng)) {
+            __threadfence_system();
+            *(volatile uint32_t*) a.done_m = ring;
+            __threadfence_system();
+            if (*(volatile unsigned int*) abort != 0u) *(volatile uint32_t*) a.done_m = 0xffffffffu;
+            if (a.stamps_m != nullptr) {
+                unsigned long long t;
+                asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t));
+                a.stamps_m[s * 8 + 4] = t;
+            }
+        }
+    }
+}
+
+template<int TG, int TD>
+__global__ void __launch_bounds__(kDmThreads) dm_vram_kernel(const DmPlan* __restrict__ plan,
+                                                             const block_q8_1* __restrict__ xq, NativeExpertLayout L,
+                                                             float* gate, float* up, float* out, unsigned int* sync) {
+    __shared__ DmShared sm;
+    const int tid = threadIdx.x;
+    const int ng = plan->counts[0];
+    for (int i = tid; i <= ng; i += kDmThreads) {
+        sm.start[i] = plan->start[i];
+        if (i < ng) sm.gptr[i] = plan->ptr[i];
+    }
+    for (int i = tid; i < kDmCap; i += kDmThreads) {
+        sm.tok[i] = plan->tok[i];
+        sm.dst[i] = plan->dst[i];
+    }
+    if (tid == 0) sm.ng = ng;
+    __syncthreads();
+    dm_experts<TG, TD>(sm, xq, L, gate, up, out, sync + 1, blockIdx.x, gridDim.x);
+    if (dm_arrive(sync, gridDim.x, sync + 1, ng)) sync[0] = 0u;
+}
+
+constexpr int kTmaStages = 3;
+constexpr int kTmaStage = 11776;
+constexpr int kTmaGuRows = 8, kTmaDownRows = 32;
+
+struct DmTmaShared {
+    alignas(128) uint8_t stage[kTmaStages][kTmaStage];
+    alignas(8) unsigned long long bar[kTmaStages];
+    alignas(16) block_q8_1 hq[kDmMaxEnt * 20];
+    alignas(16) float out[kDmMaxEnt * kTmaDownRows];
+    int32_t start[kDmCap + 1], tok[kDmCap], dst[kDmCap];
+    unsigned long long gptr[kDmCap];
+};
+
+__device__ __forceinline__ uint32_t dm_smem(const void* p) { return (uint32_t) __cvta_generic_to_shared(p); }
+__device__ __forceinline__ void dm_bulk(void* dst, const void* src, uint32_t bytes, unsigned long long* bar) {
+    asm volatile("mbarrier.arrive.expect_tx.shared::cta.b64 _, [%0], %1;" :: "r"(dm_smem(bar)), "r"(bytes) : "memory");
+    asm volatile("cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [%0], [%1], %2, [%3];"
+                 :: "r"(dm_smem(dst)), "l"(src), "r"(bytes), "r"(dm_smem(bar)) : "memory");
+}
+__device__ __forceinline__ void dm_bar_wait(unsigned long long* bar, uint32_t parity) {
+    uint32_t ok = 0;
+    while (!ok)
+        asm volatile("{ .reg .pred p; mbarrier.try_wait.parity.shared::cta.b64 p, [%1], %2; selp.u32 %0, 1, 0, p; }"
+                     : "=r"(ok) : "r"(dm_smem(bar)), "r"(parity) : "memory");
+}
+
+template<int TG, int TD>
+__device__ int dm_experts_tma(DmTmaShared& sm, int ng, const block_q8_1* __restrict__ xq, const NativeExpertLayout& L,
+                              float* gate, float* up, float* out, unsigned int* done, int b, int nb, int base) {
+    const int tid = threadIdx.x, warp = tid >> 5, lane = tid & 31;
+    const int nga = (int) (2 * L.n_ff / kTmaGuRows), ndn = (int) (L.n_embd / kTmaDownRows);
+    const int na = ng * nga, total = na + ng * ndn;
+    auto issue = [&](int k) {
+        const int it = b + k * nb;
+        if (it >= total) return;
+        const uint8_t* src;
+        uint32_t bytes;
+        if (it < na) {
+            const int g = it / nga, c = it - g * nga;
+            bytes = (uint32_t) (kTmaGuRows * L.gu_row);
+            src = (const uint8_t*) sm.gptr[g] + (size_t) c * bytes;
+        } else {
+            const int j = it - na, g = j / ndn, c = j - g * ndn;
+            bytes = (uint32_t) (kTmaDownRows * L.d_row);
+            src = (const uint8_t*) sm.gptr[g] + L.down_off + (size_t) c * bytes;
+        }
+        const int st = (base + k) % kTmaStages;
+        dm_bulk(sm.stage[st], src, bytes, &sm.bar[st]);
+    };
+    __syncthreads();
+    if (tid == 0)
+        for (int k = 0; k < kTmaStages - 1; ++k) issue(k);
+    int g_staged = -1, k = 0;
+    for (; b + k * nb < total; ++k) {
+        const int it = b + k * nb;
+        if (k > 0) __syncthreads();
+        if (tid == 0) issue(k + kTmaStages - 1);
+        const int st = (base + k) % kTmaStages;
+        const uint32_t parity = (uint32_t) (((base + k) / kTmaStages) & 1);
+        const uint8_t* rows = sm.stage[st];
+        if (it < na) {
+            const int g = it / nga, c = it - g * nga;
+            dm_bar_wait(&sm.bar[st], parity);
+            dm_gu_row<TG, false>(rows + (size_t) warp * L.gu_row, c * kTmaGuRows + warp, sm.start[g], sm.start[g + 1],
+                                 sm.tok, xq, L, gate, up, nullptr, lane);
+            __threadfence();
+            __syncthreads();
+            if (tid == 0) atomicAdd(done + g, 1u);
+        } else {
+            const int j = it - na, g = j / ndn, c = j - g * ndn;
+            const int e0 = sm.start[g], e1 = sm.start[g + 1];
+            if (g != g_staged) {
+                if (tid == 0) {
+                    while (*(volatile unsigned int*) (done + g) < (unsigned int) nga) __nanosleep(20);
+                    __threadfence();
+                }
+                __syncthreads();
+                dm_swiglu_q8(gate, up, e0, e1, (int) L.n_ff, sm.hq, tid);
+                g_staged = g;
+                __syncthreads();
+            }
+            dm_bar_wait(&sm.bar[st], parity);
+            constexpr int R = dm_down_rows<TD>();
+#pragma unroll
+            for (int sb = 0; sb < kTmaDownRows / R; ++sb)
+                dm_down_item<TD>(rows + (size_t) (sb * R) * L.d_row, e0, e1, sm.hq, L, c * (kTmaDownRows / R) + sb,
+                                 sm.out + sb * R, tid, kTmaDownRows);
+            __syncthreads();
+            constexpr int q = kTmaDownRows / 4;
+            const int nq = (e1 - e0) * q;
+            for (int i = tid; i < nq; i += kDmThreads) {
+                const int e = i / q, cc = i - e * q;
+                *(float4*) (out + (size_t) sm.dst[e0 + e] * L.n_embd + c * kTmaDownRows + cc * 4) =
+                    *(const float4*) &sm.out[e * kTmaDownRows + cc * 4];
+            }
+        }
+    }
+    return k;
+}
+
+__device__ __forceinline__ void dm_bars_init(DmTmaShared& sm) {
+    if (threadIdx.x == 0) {
+        for (int i = 0; i < kTmaStages; ++i)
+            asm volatile("mbarrier.init.shared::cta.b64 [%0], 1;" :: "r"(dm_smem(&sm.bar[i])) : "memory");
+        asm volatile("fence.mbarrier_init.release.cluster;" ::: "memory");
+    }
+}
+
+template<int TG, int TD>
+__global__ void __launch_bounds__(kDmThreads) dm_vram_tma_kernel(const DmPlan* __restrict__ plan,
+                                                                 const block_q8_1* __restrict__ xq, NativeExpertLayout L,
+                                                                 float* gate, float* up, float* out, unsigned int* sync) {
+    __shared__ DmTmaShared sm;
+    const int tid = threadIdx.x;
+    const int ng = plan->counts[0];
+    for (int i = tid; i <= ng; i += kDmThreads) {
+        sm.start[i] = plan->start[i];
+        if (i < ng) sm.gptr[i] = plan->ptr[i];
+    }
+    for (int i = tid; i < kDmCap; i += kDmThreads) {
+        sm.tok[i] = plan->tok[i];
+        sm.dst[i] = plan->dst[i];
+    }
+    dm_bars_init(sm);
+    dm_experts_tma<TG, TD>(sm, ng, xq, L, gate, up, out, sync + 1, blockIdx.x, gridDim.x, 0);
+    if (dm_arrive(sync, gridDim.x, sync + 1, ng)) sync[0] = 0u;
+}
+
+template<int TY, int NC, int NR, bool EXACT_N, bool STAGE_GRID>
+__device__ __forceinline__ void rows_dot_multi(const uint8_t* const (&rows)[NR], const block_q8_1* x, const int (&off)[NC],
+                                               int n, int nb, int lane, float (&s)[NR][NC],
+                                               const uint32_t* __restrict__ s_grid) {
+    using F = Fmt<TY>;
+    using S = Split<TY>;
+#pragma unroll
+    for (int r = 0; r < NR; ++r)
+#pragma unroll
+        for (int c = 0; c < NC; ++c) s[r][c] = 0.0f;
+    const int nk = nb * F::ipb;
+    if (nk <= 3 * 32) {
+        typename S::W w[3][NR];
+#pragma unroll
+        for (int it = 0; it < 3; ++it) {
+            const int k = lane + 32 * it;
+            if (k < nk) {
+                const int kbx = k / F::ipb, iqs = F::step * (k % F::ipb);
+#pragma unroll
+                for (int r = 0; r < NR; ++r) w[it][r] = S::template load<STAGE_GRID>(rows[r], kbx, iqs, s_grid);
+            }
+        }
+#pragma unroll
+        for (int it = 0; it < 3; ++it) {
+            const int k = lane + 32 * it;
+            if (k < nk) {
+                const int kbx = k / F::ipb, iqs = F::step * (k % F::ipb);
+#pragma unroll
+                for (int r = 0; r < NR; ++r)
+#pragma unroll
+                    for (int c = 0; c < NC; ++c)
+                        if (EXACT_N || c < n) s[r][c] += S::apply(w[it][r], x + off[c] + kbx * (F::qk / 32), iqs);
+            }
+        }
+    } else
+    for (int k = lane; k < nk; k += 32) {
+        const int kbx = k / F::ipb, iqs = F::step * (k % F::ipb);
+        typename S::W w[NR];
+#pragma unroll
+        for (int r = 0; r < NR; ++r) w[r] = S::template load<STAGE_GRID>(rows[r], kbx, iqs, s_grid);
+#pragma unroll
+        for (int r = 0; r < NR; ++r)
+#pragma unroll
+            for (int c = 0; c < NC; ++c)
+                if (EXACT_N || c < n) s[r][c] += S::apply(w[r], x + off[c] + kbx * (F::qk / 32), iqs);
+    }
+#pragma unroll
+    for (int r = 0; r < NR; ++r)
+#pragma unroll
+        for (int c = 0; c < NC; ++c)
+            if (EXACT_N || c < n) s[r][c] = warp_sum(s[r][c]);
+}
+
+template<int TG, int NR, bool STAGE_GRID = kStageIqGrid<TG>>
+__global__ void __launch_bounds__(256) dm_gu_kernel(const DmPlan* __restrict__ plan, const block_q8_1* __restrict__ xq,
+                                                    NativeExpertLayout L, float* __restrict__ gate, float* __restrict__ up) {
+    const int ng = plan->counts[0];
+    if ((int) blockIdx.y >= ng) return;
+    __shared__ alignas(16) uint32_t s_grid_buf[IqGridWords<TG, STAGE_GRID>::value];
+    const uint32_t* s_grid = stage_iq_grid<TG, STAGE_GRID>(s_grid_buf, threadIdx.x, 256);
+    const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
+    const int row0 = blockIdx.x * (GU_ROWS * NR) + warp;
+    const int nrow = 2 * (int) L.n_ff;
+    if (row0 >= nrow) return;
+    const int nb = (int) (L.n_embd / Fmt<TG>::qk), xb = (int) (L.n_embd / 32);
+    const int g = blockIdx.y;
+    const uint8_t* blob = (const uint8_t*) plan->ptr[g];
+    const uint8_t* rows[NR];
+    int rr[NR];
+#pragma unroll
+    for (int i = 0; i < NR; ++i) {
+        rr[i] = row0 + GU_ROWS * i < nrow ? row0 + GU_ROWS * i : row0;
+        rows[i] = blob + (size_t) rr[i] * L.gu_row;
+    }
+    auto put = [&](int i, int e, float v) {
+        if (row0 + GU_ROWS * i >= nrow) return;
+        const int row = rr[i];
+        if (row >= L.n_ff) up[(size_t) e * L.n_ff + row - (int) L.n_ff] = v;
+        else gate[(size_t) e * L.n_ff + row] = v;
+    };
+    const int32_t* ent_tok = plan->tok;
+    const int e0 = plan->start[g], e1 = plan->start[g + 1];
+    for (int e = e0; e < e1; e += GRP_NC) {
+        const int n = min(GRP_NC, e1 - e);
+        if (n == 1) {
+            const int off1[1] = { ent_tok[e] * xb };
+            float s1[NR][1];
+            rows_dot_multi<TG, 1, NR, true, STAGE_GRID>(rows, xq, off1, 1, nb, lane, s1, s_grid);
+            if (lane == 0)
+#pragma unroll
+                for (int i = 0; i < NR; ++i) put(i, e, s1[i][0]);
+        } else if (n == 2) {
+            const int off2[2] = { ent_tok[e] * xb, ent_tok[e + 1] * xb };
+            float s2[NR][2];
+            rows_dot_multi<TG, 2, NR, true, STAGE_GRID>(rows, xq, off2, 2, nb, lane, s2, s_grid);
+            if (lane < 2)
+#pragma unroll
+                for (int i = 0; i < NR; ++i) put(i, e + lane, s2[i][lane]);
+        } else {
+            int off[GRP_NC];
+#pragma unroll
+            for (int c = 0; c < GRP_NC; ++c) off[c] = ent_tok[e + min(c, n - 1)] * xb;
+            float sm[NR][GRP_NC];
+            rows_dot_multi<TG, GRP_NC, NR, false, STAGE_GRID>(rows, xq, off, n, nb, lane, sm, s_grid);
+#pragma unroll
+            for (int c = 0; c < GRP_NC; ++c)
+                if (c < n && lane == c)
+#pragma unroll
+                    for (int i = 0; i < NR; ++i) put(i, e + c, sm[i][c]);
+        }
+    }
+}
+
+template<int TG, int TD>
+int dm_vram_tma_blocks() {
+    static int known[64] = {};
+    int dev = 0;
+    if (cudaGetDevice(&dev) != cudaSuccess || dev < 0 || dev >= 64) { cudaGetLastError(); return 0; }
+    if (known[dev] == 0) {
+        int sms = 0, per = 0;
+        if (cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev) != cudaSuccess ||
+            cudaOccupancyMaxActiveBlocksPerMultiprocessor(&per, dm_vram_tma_kernel<TG, TD>, kDmThreads, 0) != cudaSuccess) {
+            cudaGetLastError();
+            per = 0;
+        }
+        known[dev] = per > 0 ? sms * per : -1;
+    }
+    return known[dev];
+}
+
+template<int TG, int TD>
+int dm_vram_blocks() {
+    static int known[64] = {};
+    int dev = 0;
+    if (cudaGetDevice(&dev) != cudaSuccess || dev < 0 || dev >= 64) { cudaGetLastError(); return 0; }
+    if (known[dev] == 0) {
+        int sms = 0, per = 0;
+        if (cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev) != cudaSuccess ||
+            cudaOccupancyMaxActiveBlocksPerMultiprocessor(&per, dm_vram_kernel<TG, TD>, kDmThreads, 0) != cudaSuccess) {
+            cudaGetLastError();
+            per = 0;
+        }
+        known[dev] = per > 0 ? sms * per : -1;
+    }
+    return known[dev];
+}
+
+__global__ void __launch_bounds__(kDmThreads) dm_test_kernel(NativeExpertLayout L, const unsigned long long* grp_ptr,
+                                                              const int32_t* start, int n_groups, const int32_t* tok,
+                                                              const int32_t* dst, const block_q8_1* xq, float* gate,
+                                                              float* up, float* out, unsigned int* sync) {
+    __shared__ DmShared sm;
+    if (threadIdx.x == 0) sm.ng = n_groups;
+    for (int i = threadIdx.x; i <= n_groups; i += kDmThreads) {
+        sm.start[i] = start[i];
+        if (i < n_groups) sm.gptr[i] = grp_ptr[i];
+    }
+    for (int i = threadIdx.x; i < kDmCap; i += kDmThreads) {
+        sm.tok[i] = tok[i];
+        sm.dst[i] = dst[i];
+    }
+    __syncthreads();
+    dm_experts_any(sm, xq, L, gate, up, out, sync + 1, blockIdx.x, gridDim.x);
+    if (dm_arrive(sync, gridDim.x, sync + 1, n_groups)) sync[0] = 0u;
+}
+
+
+}
+
+int dec_moe_route_blocks(int n_tok, int n_embd) { return 1 + (n_tok * n_embd + kDmThreads - 1) / kDmThreads; }
+
+void dec_moe_route(const DmRouteArgs& a, void* stream) {
+    if (a.n_tok * a.k > kDmCap || a.n_embd % kDmThreads != 0) {
+        std::fprintf(stderr, "dec_moe_route: %d entries / n_embd %d\n", a.n_tok * a.k, a.n_embd);
+        std::exit(1);
+    }
+    const dim3 grid((unsigned) dec_moe_route_blocks(a.n_tok, a.n_embd));
+    dm_route_kernel<<<grid, kDmThreads, 0, (cudaStream_t) stream>>>(a);
+    check("dec_moe_route");
+}
+
+bool dec_moe_glue_ok(const NativeExpertLayout& L) {
+    const bool tg = L.gu_type == 16 || L.gu_type == 17 || L.gu_type == 18 || L.gu_type == 21 || L.gu_type == 22 ||
+                    L.gu_type == 42;
+    bool td = false;
+    switch (L.d_type) {
+#define DM_OK(T) case T: td = kSplit<T>; break;
+        DM_D_FMTS(DM_OK)
+#undef DM_OK
+        default: break;
+    }
+    return tg && td && gu2_usable(L) && L.n_ff == 640 && g_gu2 >= 2 && !g_old_kernels && !g_grouped_v1 &&
+           g_exp_phase == 0;
+}
+
+void dec_moe_glue(const NativeExpertLayout& L, const DmGlueArgs& a_in, void* scratch, float* out, int cap, void* stream) {
+    const DmGlueArgs& a = a_in;
+    if (a.n_tok * a.k > kDmCap || cap < 1 || cap > kDmCap) {
+        std::fprintf(stderr, "dec_moe_glue: %d entries, cap %d\n", a.n_tok * a.k, cap);
+        std::exit(1);
+    }
+    cudaStream_t s = (cudaStream_t) stream;
+    const size_t f = (size_t) cap * (size_t) L.n_ff * sizeof(float), fa = (f + 255) & ~(size_t) 255;
+    float* gate = (float*) scratch;
+    float* up = (float*) ((uint8_t*) scratch + fa);
+    block_q8_1* hq = (block_q8_1*) ((uint8_t*) scratch + 3 * fa);
+    const int gy = g_dec_gy > 0 ? std::min(cap, g_dec_gy) : cap;
+    const int items = (int) ((2 * L.n_ff + GU2_ROWS - 1) / GU2_ROWS) * gy;
+    auto go = [&](auto kernel, int resident) {
+        const int nb = std::max(1, std::min(items, resident)) + (a.ring_on ? 1 : 0);
+        launch_dependent(kernel, dim3((unsigned) nb), s, a, L, gate, up, hq, gy);
+    };
+    switch (L.gu_type) {
+        case 16: go(dm_glue_gu_kernel<16>, dm_glue_blocks<16>()); break;
+        case 17: go(dm_glue_gu_kernel<17>, dm_glue_blocks<17>()); break;
+        case 18: go(dm_glue_gu_kernel<18>, dm_glue_blocks<18>()); break;
+        case 21: go(dm_glue_gu_kernel<21>, dm_glue_blocks<21>()); break;
+        case 42: go(dm_glue_gu_kernel<42>, dm_glue_blocks<42>()); break;
+        default: go(dm_glue_gu_kernel<22>, dm_glue_blocks<22>()); break;
+    }
+    check("dec_moe_glue/gu");
+    const DmPlan* P = a.plan;
+    const long long nh = (long long) cap * L.n_ff;
+    launch_dependent(swiglu_q8_1_entries_pdl_kernel, dim3((unsigned) ((nh + 255) / 256)), s, (const float*) gate,
+                     (const float*) up, (const int32_t*) P->start, (const int32_t*) P->counts, (int) L.n_ff, hq);
+    check("dec_moe_glue/swiglu");
+    const int d_rows = L.d_type == 20 ? 32 : (L.d_type == 42 ? 16 : 8);
+    const dim3 gd((unsigned) ((L.n_embd + d_rows - 1) / d_rows), (unsigned) gy);
+    switch (L.d_type) {
+#define DM_DOWN(T) case T: launch_down<T>(gd, s, P->ptr, P->start, P->counts, P->dst, hq, L, out, true); break;
+        DM_D_FMTS(DM_DOWN)
+#undef DM_DOWN
+        default: std::fprintf(stderr, "dec_moe_glue: down %d\n", L.d_type); std::exit(1);
+    }
+    check("dec_moe_glue/down");
+}
+
+void dec_moe_wait(const DmPlan* plan, const volatile uint32_t* peer_done_m, const volatile uint32_t* host_flag_m,
+                  uint32_t ring, void* stream, unsigned long long* stats, int layer, bool trigger, bool skip_peer) {
+    launch_pdl(dm_wait_kernel, dim3(1), dim3(1), 0, (cudaStream_t) stream, plan, peer_done_m, host_flag_m, ring, stats, layer,
+               (trigger ? 1 : 0) | (skip_peer ? 2 : 0));
+    check("dec_moe_wait");
+}
+
+std::string dec_moe_stats_text(const unsigned long long* w, double windows) {
+    std::string s;
+    char buf[256];
+    double tot_w = 0.0, tot_l = 0.0, tot_e = 0.0, tot_p = 0.0, tot_c = 0.0;
+    for (int b = 0; b < 16; ++b) {
+        const unsigned long long* c = w + kDmStatBucket + 8 * b;
+        if (c[0] == 0) continue;
+        const double n = (double) c[0];
+        tot_w += (double) c[2]; tot_l += n; tot_e += n * b;
+        std::snprintf(buf, sizeof buf, "  peer %2d%s: %6.2f layers/window, %5.1f%% waited, wait %6.2f us/layer "
+                      "(past CUDA0: peer %5.2f, CPU %5.2f), peer done %6.2f us, CUDA0 done %6.2f us after the doorbell, "
+                      "%4.1f%% with CPU entries\n",
+                      b, b == 15 ? "+" : " ", n / windows, 100.0 * c[1] / n, c[2] / n / 1e3, c[6] / n / 1e3,
+                      c[7] / n / 1e3, c[3] / n / 1e3, c[4] / n / 1e3, 100.0 * c[5] / n);
+        tot_p += (double) c[6]; tot_c += (double) c[7];
+        s += buf;
+    }
+    std::snprintf(buf, sizeof buf, "  total: %.3f ms/window waited (the peer past CUDA0 %.3f, the CPU pool %.3f), %.2f "
+                  "peer entries/layer\n", tot_w / windows / 1e6, tot_p / windows / 1e6, tot_c / windows / 1e6,
+                  tot_l > 0 ? tot_e / tot_l : 0.0);
+    s += buf;
+    s += "  per layer peer entries:";
+    for (int l = 0; l < kDmStatLayers; ++l) {
+        const unsigned long long* c = w + kDmStatLayer + kDmStatPerLayer * l;
+        if (c[1] == 0) continue;
+        std::snprintf(buf, sizeof buf, " %.1f", (double) c[0] / c[1]);
+        s += buf;
+    }
+    s += "\n  per layer wait us:";
+    for (int l = 0; l < kDmStatLayers; ++l) {
+        const unsigned long long* c = w + kDmStatLayer + kDmStatPerLayer * l;
+        if (c[1] == 0) continue;
+        std::snprintf(buf, sizeof buf, " %.1f", c[2] / (double) c[1] / 1e3);
+        s += buf;
+    }
+    s += "\n  per layer CPU-late us:";
+    for (int l = 0; l < kDmStatLayers; ++l) {
+        const unsigned long long* c = w + kDmStatLayer + kDmStatPerLayer * l;
+        if (c[1] == 0) continue;
+        std::snprintf(buf, sizeof buf, " %.1f", c[3] / (double) c[1] / 1e3);
+        s += buf;
+    }
+    s += "\n  per layer peer-late us:";
+    for (int l = 0; l < kDmStatLayers; ++l) {
+        const unsigned long long* c = w + kDmStatLayer + kDmStatPerLayer * l;
+        if (c[1] == 0) continue;
+        std::snprintf(buf, sizeof buf, " %.1f", c[4] / (double) c[1] / 1e3);
+        s += buf;
+    }
+    s += "\n  first layers (CUDA0 done / peer done after the doorbell, us):";
+    for (int l = 0; l < 4; ++l) {
+        const unsigned long long* c = w + kDmStatLayer + kDmStatPerLayer * l;
+        if (c[1] == 0) continue;
+        std::snprintf(buf, sizeof buf, " L%d %.1f / %.1f;", l, c[5] / (double) c[1] / 1e3,
+                      c[7] ? c[6] / (double) c[7] / 1e3 : 0.0);
+        s += buf;
+    }
+    s += "\n  CPU entries -> landed after the doorbell:";
+    for (int b = 1; b < 8; ++b) {
+        const unsigned long long* c = w + kDmStatCpu + 2 * b;
+        if (c[0] == 0) continue;
+        std::snprintf(buf, sizeof buf, " %d%s: %.2f/window %.1f us;", b, b == 7 ? "+" : "", c[0] / windows,
+                      c[1] / (double) c[0] / 1e3);
+        s += buf;
+    }
+    s += "\n";
+    return s;
+}
+
+size_t dec_moe_peer_scratch_bytes(int n_embd, int n_ff) {
+    return (size_t) kDmCap * n_ff * 2 * sizeof(float) + (size_t) kVerifyMaxT * (n_embd / 32) * sizeof(block_q8_1) +
+           sizeof(DmRing) + (kDmCap + 1) * sizeof(unsigned int) + 256;
+}
+
+std::string dec_moe_peer_diag(const uint32_t* d) {
+    if (d == nullptr || d[0] == 0u) return "";
+    const uint32_t r = d[0];
+    const char* why = r == 1u ? "a wait past the limit" : r == 2u ? "a group of more entries than tokens"
+                    : r == 3u ? "released by the host" : "unknown";
+    const char* where = d[5] == 1u ? "waiting for a group's gate/up items" : d[5] == 2u ? "at a grid barrier" : "planning";
+    char b[512];
+    std::snprintf(b, sizeof b, "aborted ring %u (%s): layer %d, %u tokens; block %u %s (group %d: %u of %u; the block "
+                  "has %u groups, %u entries, this group %u; ids checksum %08x, header %08x)", d[1], why, (int) d[2],
+                  d[3], d[4], where, (int) d[6], d[7], d[8], d[9], d[10], d[11], d[12], d[13]);
+    return b;
+}
+
+bool dec_moe_formats_ok(int gu_type, int d_type, int64_t n_embd, int64_t n_ff) {
+    bool gu = false, d = false;
+    switch (gu_type) {
+#define DM_OK(T) case T: gu = kSplit<T>; break;
+        DM_GU_FMTS(DM_OK)
+#undef DM_OK
+        default: break;
+    }
+    switch (d_type) {
+#define DM_OK(T) case T: d = true; break;
+        DM_D_FMTS(DM_OK)
+#undef DM_OK
+        default: break;
+    }
+    return gu && d && n_ff == 640 && n_embd % 256 == 0 && !g_old_kernels && !g_grouped_v1;
+}
+
+static const void* dm_peer_fn(bool q2) {
+    return q2 ? (const void*) dm_peer_kernel<true> : (const void*) dm_peer_kernel<false>;
+}
+
+int dec_moe_peer_blocks(bool q2) {
+    int dev = 0, sms = 0, coop = 0, per = 0;
+    if (cudaGetDevice(&dev) != cudaSuccess || cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev) != cudaSuccess ||
+        cudaDeviceGetAttribute(&coop, cudaDevAttrCooperativeLaunch, dev) != cudaSuccess ||
+        cudaOccupancyMaxActiveBlocksPerMultiprocessor(&per, dm_peer_fn(q2), kDmThreads, 0) != cudaSuccess) {
+        cudaGetLastError();
+        return 0;
+    }
+    if (!coop || per <= 0) return 0;
+    return sms * per;
+}
+
+bool dec_moe_peer_launch(const DmPeerArgs& a, int blocks, void* stream, bool q2) {
+    DmPeerArgs args = a;
+    args.gu2 = 1;
+    void* params[] = {&args};
+    const cudaError_t e = cudaLaunchCooperativeKernel(dm_peer_fn(q2),
+                                                      dim3((unsigned) blocks),
+                                                      dim3(kDmThreads), params, 0, (cudaStream_t) stream);
+    if (e != cudaSuccess) {
+        std::fprintf(stderr, "dec_moe_peer_launch: %s\n", cudaGetErrorString(e));
+        return false;
+    }
+    return true;
+}
+
+template<typename F>
+void dm_vram_launch(F kernel, int blocks, void* stream, const DmPlan* plan, const block_q8_1* xq, NativeExpertLayout L,
+                    float* gate, float* up, float* out, unsigned int* sync) {
+    cudaLaunchConfig_t cfg = {};
+    cfg.gridDim = dim3((unsigned) blocks);
+    cfg.blockDim = dim3(kDmThreads);
+    cfg.stream = (cudaStream_t) stream;
+    cudaLaunchAttribute at[1];
+    at[0].id = cudaLaunchAttributeCooperative;
+    at[0].val.cooperative = 1;
+    cfg.attrs = at;
+    cfg.numAttrs = 1;
+    const cudaError_t e = cudaLaunchKernelEx(&cfg, kernel, plan, xq, L, gate, up, out, sync);
+    if (e != cudaSuccess) {
+        std::fprintf(stderr, "dec_moe_vram: %s\n", cudaGetErrorString(e));
+        std::exit(1);
+    }
+}
+
+size_t dec_moe_vram_scratch_bytes(int n_ff) {
+    return (size_t) kDmCap * n_ff * 2 * sizeof(float) + (size_t) kDmCap * (n_ff / 32) * sizeof(block_q8_1) + 256;
+}
+
+void dec_moe_vram(const NativeExpertLayout& L, const DmPlan* plan, const void* xq, void* scratch, float* out,
+                  unsigned int* sync, void* stream, int kind, int cap) {
+    float* gate = (float*) scratch;
+    float* up = gate + (size_t) kDmCap * L.n_ff;
+    int blocks = 0;
+    if (kind >= 2) {
+        cudaStream_t s = (cudaStream_t) stream;
+        const int NR = kind - 1;
+        const dim3 ggu((unsigned) ((2 * L.n_ff) / (GU_ROWS * NR)), (unsigned) cap);
+        const auto* X = (const block_q8_1*) xq;
+        switch (L.gu_type * 10 + NR) {
+#define DM_G(TG) \
+            case TG * 10 + 1: dm_gu_kernel<TG, 1><<<ggu, 256, 0, s>>>(plan, X, L, gate, up); break; \
+            case TG * 10 + 2: dm_gu_kernel<TG, 2><<<ggu, 256, 0, s>>>(plan, X, L, gate, up); break;
+            DM_GU_FMTS(DM_G)
+#undef DM_G
+            default: std::fprintf(stderr, "dec_moe_vram: gate/up %d rows %d\n", L.gu_type, NR); std::exit(1);
+        }
+        block_q8_1* hq = (block_q8_1*) (up + (size_t) kDmCap * L.n_ff);
+        const long long nh = (long long) cap * L.n_ff;
+        swiglu_q8_1_entries_kernel<<<(unsigned) ((nh + 255) / 256), 256, 0, s>>>(gate, up, plan->start, plan->counts,
+                                                                                (int) L.n_ff, hq);
+        const int d_rows = L.d_type == 20 ? 32 : (L.d_type == 42 ? 16 : 8);
+        const dim3 gd((unsigned) ((L.n_embd + d_rows - 1) / d_rows), (unsigned) cap);
+        switch (L.d_type) {
+#define DM_DOWN(T) case T: launch_down<T>(gd, s, plan->ptr, plan->start, plan->counts, plan->dst, hq, L, out); break;
+            DM_D_FMTS(DM_DOWN)
+#undef DM_DOWN
+            default: std::fprintf(stderr, "dec_moe_vram: down %d\n", L.d_type); std::exit(1);
+        }
+        check("dec_moe_vram");
+        return;
+    }
+    if (kind == 1) {
+        if (L.gu_row * kTmaGuRows > (size_t) kTmaStage || L.d_row * kTmaDownRows > (size_t) kTmaStage ||
+            (L.gu_row * kTmaGuRows) % 16 != 0 || (L.d_row * kTmaDownRows) % 16 != 0 || L.down_off % 16 != 0 ||
+            L.n_embd % kTmaDownRows != 0) {
+            std::fprintf(stderr, "dec_moe_vram: the TMA kernel does not take formats %d / %d\n", L.gu_type, L.d_type);
+            std::exit(1);
+        }
+        switch (L.gu_type * 100 + L.d_type) {
+#define DM_T(TG, TD) case TG * 100 + TD: \
+            blocks = dm_vram_tma_blocks<TG, TD>(); \
+            if (blocks > 0) dm_vram_launch(dm_vram_tma_kernel<TG, TD>, blocks, stream, plan, (const block_q8_1*) xq, L, \
+                                           gate, up, out, sync); \
+            break;
+            DM_PAIRS(DM_T)
+#undef DM_T
+            default: break;
+        }
+        if (blocks <= 0) {
+            std::fprintf(stderr, "dec_moe_vram: formats %d / %d\n", L.gu_type, L.d_type);
+            std::exit(1);
+        }
+        check("dec_moe_vram");
+        return;
+    }
+    switch (L.gu_type * 100 + L.d_type) {
+#define DM_V(TG, TD) case TG * 100 + TD: \
+        blocks = dm_vram_blocks<TG, TD>(); \
+        if (blocks > 0) dm_vram_launch(dm_vram_kernel<TG, TD>, blocks, stream, plan, (const block_q8_1*) xq, L, gate, \
+                                       up, out, sync); \
+        break;
+        DM_PAIRS(DM_V)
+#undef DM_V
+        default: break;
+    }
+    if (blocks <= 0) {
+        std::fprintf(stderr, "dec_moe_vram: formats %d / %d\n", L.gu_type, L.d_type);
+        std::exit(1);
+    }
+    check("dec_moe_vram");
+}
+
+void dec_moe_peer_math_test(const NativeExpertLayout& L, const unsigned long long* grp_ptr, const int32_t* start,
+                            int n_groups, const int32_t* tok, const int32_t* dst, const void* xq, void* scratch,
+                            float* out, void* stream) {
+    float* gate = (float*) scratch;
+    float* up = gate + (size_t) kDmCap * L.n_ff;
+    unsigned int* sync = (unsigned int*) (up + (size_t) kDmCap * L.n_ff);
+    int dev = 0, sms = 0;
+    cudaGetDevice(&dev);
+    cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev);
+    dm_test_kernel<<<(unsigned) sms, kDmThreads, 0, (cudaStream_t) stream>>>(L, grp_ptr, start, n_groups, tok, dst,
+                                                                              (const block_q8_1*) xq, gate, up, out, sync);
+    check("dec_moe_peer_math_test");
+}
+
+}

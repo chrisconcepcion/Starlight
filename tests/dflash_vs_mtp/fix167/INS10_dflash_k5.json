@@ -1,0 +1,23 @@
+{
+ "cell": "INS10_dflash_k5",
+ "spec": "dflash2",
+ "k": 5,
+ "dtype": "kvarn_k4v2",
+ "ctx": 40960,
+ "kv_capacity": 40960,
+ "conc": 2,
+ "iters": 2,
+ "temperature": 0,
+ "shape_class": "10k-insurance",
+ "body_a": "mtp10k_a",
+ "body_b": "mtp10k_b",
+ "gates": {
+  "tps_min": 10,
+  "tok_round_min": 2.0,
+  "accept_band": [
+   0.4,
+   0.95
+  ],
+  "byteid": "vs-off"
+ }
+}

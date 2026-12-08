@@ -1,0 +1,4 @@
+[tp2] batched decode: dispatched 2-lane batch (mtp=on k=3 lanes=2)
+[tp2] batched lane 0: acceptance=0.40 tok/round=2.40 rounds=5 gen=12 prefill=0.99s decode=0.19s
+[tp2] batched lane 1: acceptance=0.28 tok/round=2.00 rounds=6 gen=12 prefill=1.10s decode=0.22s
+[tp2] batched decode: dispatched 2-lane batch (mtp=on k=3 lanes=2)
