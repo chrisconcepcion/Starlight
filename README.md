@@ -192,5 +192,5 @@ Find me on Reddit: [u/feverdoingwork](https://www.reddit.com/user/feverdoingwork
 
 ## License
 
-- Upstream lineage: a heavily modified fork of [Neroued/ninner](https://github.com/Neroued/ninner); see [`NOTICE`](NOTICE).
+- Upstream lineage: a heavily modified fork; see [`NOTICE`](NOTICE).
 - License: [`LICENSE`](LICENSE) (Apache-2.0).
