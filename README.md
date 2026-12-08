@@ -1,8 +1,8 @@
 # Starlight
 
-**Starlight runs Qwen 3.8 on affordable graphics cards.**
+**Starlight runs large language models on affordable graphics cards.**
 
-Starlight is an inference engine for the **Qwen 3.8** family: the **27B** model and the **Flash-Next** mixture-of-experts model. It is written in C++ with CUDA and HIP kernels, serves an OpenAI-compatible HTTP API (so the coding tools you already use can talk to it), and uses speculative decoding to write answers faster.
+Starlight is an inference engine for large models that do not fit comfortably on a 16 GB card. The models it serves today are the **Qwen 3.8** family: the **27B** model and the **Flash-Next** mixture-of-experts model. It is written in C++ with CUDA and HIP kernels, serves an OpenAI-compatible HTTP API (so the coding tools you already use can talk to it), and uses speculative decoding to write answers faster.
 
 **What to expect.** This project is an attempt to get a high yield of performance from affordable hardware. We do not claim in any way to provide the most accurate or the highest-quality quants. What we aim for is something usable for day-to-day agentic coding. The speed of every supported card is on the [benchmark page](BENCHMARKS.md).
 
